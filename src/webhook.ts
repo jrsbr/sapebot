@@ -47,6 +47,7 @@ import {
 } from './messaging';
 import type { XEntry } from './types';
 import { clearPending, getPending, setPending } from './pending';
+import { withoutSapeAwards } from './sapeawards';
 
 export const webhookRouter = Router();
 
@@ -113,7 +114,7 @@ function extractMessages(body: any): IncomingMessage[] {
 }
 
 async function processWebhookBody(body: any): Promise<void> {
-  const incoming = extractMessages(body);
+  const incoming = await withoutSapeAwards(extractMessages(body));
   if (incoming.length === 0) return; // pode ser evento de status (entregue/lido)
 
   let people: Person[];
