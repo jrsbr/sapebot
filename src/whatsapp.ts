@@ -57,18 +57,26 @@ function toRecipient(phone: string): string {
   return onlyDigits(phone);
 }
 
+function textPayload(recipient: string, body: string): Record<string, unknown> {
+  return {
+    messaging_product: 'whatsapp',
+    recipient_type: 'individual',
+    to: recipient,
+    type: 'text',
+    text: { preview_url: false, body },
+  };
+}
+
 export async function sendText(to: string, body: string): Promise<SendResult> {
   const recipient = toRecipient(to);
   if (!recipient) return { ok: false, error: 'telefone invalido' };
-  return enqueue(() =>
-    post({
-      messaging_product: 'whatsapp',
-      recipient_type: 'individual',
-      to: recipient,
-      type: 'text',
-      text: { preview_url: false, body },
-    }),
-  );
+  return enqueue(() => post(textPayload(recipient, body)));
+}
+
+export async function sendTextNow(to: string, body: string): Promise<SendResult> {
+  const recipient = toRecipient(to);
+  if (!recipient) return { ok: false, error: 'telefone invalido' };
+  return post(textPayload(recipient, body));
 }
 
 export async function sendTemplate(
