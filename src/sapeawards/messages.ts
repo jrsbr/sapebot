@@ -1,0 +1,240 @@
+import type { SaGame, SaPlayer, SaRound, SaStanding, SaStats, SaSheet, SaBetCheck } from './game';
+
+export const PITUXO_NOTE = '';
+
+const MEDALS = ['🥇', '🥈', '🥉'];
+
+function joinNames(names: string[]): string {
+  if (names.length <= 1) return names.join('');
+  return `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
+}
+
+function debtSuffix(p: SaPlayer): string {
+  return p.divida > 0 ? ` (dívida ${p.divida})` : '';
+}
+
+const HOW_TO_BET = 'Aposte mandando *nome valor* (ex.: *ana 30*) ou *nome tudo*.';
+
+export function joined(nome: string, saldo: number, outsider: boolean, round: SaRound | undefined): string {
+  const lines = [`Você entrou no *SapeAwards*, ${nome}! Saldo: *${saldo}* SapeMoedas.`];
+  if (outsider) lines.push('Para trocar seu nome no jogo, mande *entrar SeuNome*.');
+  if (round && round.status === 'aberta') lines.push(`Categoria aberta agora: *${round.categoria}*. ${HOW_TO_BET}`);
+  else lines.push(`Quando uma categoria abrir, ${HOW_TO_BET.charAt(0).toLowerCase()}${HOW_TO_BET.slice(1)}`);
+  lines.push('Mande *saldo* para ver seu saldo.');
+  return lines.join('\n');
+}
+
+export function renamed(nome: string): string {
+  return `Pronto, seu nome no jogo agora é *${nome}*.`;
+}
+
+export function alreadyIn(p: SaPlayer): string {
+  return `Você já está no jogo, ${p.nome}. Saldo: *${p.saldo}* SapeMoedas.`;
+}
+
+export function notJoined(): string {
+  return 'O *SapeAwards* está rolando! Mande *entrar* para participar.';
+}
+
+export function playerHelp(): string {
+  return `${HOW_TO_BET}\nMande *saldo* para ver seu saldo.`;
+}
+
+export function roundOpened(round: SaRound, total: number, p: SaPlayer): string {
+  const lines = [`*Categoria ${round.n}/${total}: ${round.categoria}*`, `Apostas abertas! ${HOW_TO_BET}`, `Seu saldo: *${p.saldo}*.`];
+  if (round.emprestimos.includes(p.key)) {
+    lines.push(`Você estava zerado: ganhou 1 SapeMoeda emprestada (dívida: ${p.divida}).`);
+  }
+  return lines.join('\n');
+}
+
+export function betPlaced(nome: string, valor: number, saldo: number, trocou: boolean): string {
+  return `Aposta ${trocou ? 'trocada' : 'registrada'}: *${valor}* em *${nome}*. Saldo livre: ${saldo}. Pode trocar até as apostas fecharem.`;
+}
+
+export function nomineeNotFound(query: string): string {
+  return `Não achei "${query}" entre os indicados. ${HOW_TO_BET}`;
+}
+
+export function nomineeAmbiguous(names: string[], valor: string): string {
+  return ['Mais de um indicado parecido. Mande de novo com o nome completo:', ...names.map((n) => `*${n} ${valor}*`)].join('\n');
+}
+
+export function betError(check: Extract<SaBetCheck, { ok: false }>): string {
+  switch (check.error) {
+    case 'sem_rodada':
+    case 'fechada':
+      return betsClosed();
+    case 'minimo':
+      return check.disponivel < 1 ? 'Você está sem SapeMoedas nesta categoria.' : 'A aposta mínima é 1 SapeMoeda.';
+    case 'saldo':
+      return `Saldo insuficiente: você tem ${check.disponivel} SapeMoedas para esta categoria.`;
+  }
+}
+
+export function betsClosed(): string {
+  return 'As apostas estão fechadas agora. Espere a próxima categoria.';
+}
+
+export function balance(p: SaPlayer, round: SaRound | undefined, betNome: string | null): string {
+  const lines = [`Saldo: *${p.saldo}* SapeMoedas.`];
+  const bet = round ? round.bets.get(p.key) : undefined;
+  if (round && bet && (round.status === 'aberta' || round.status === 'fechada')) {
+    lines.push(`Aposta em *${round.categoria}*: ${bet.valor} em ${betNome ?? '?'}.`);
+  }
+  if (p.divida > 0) lines.push(`Dívida: ${p.divida}.`);
+  return lines.join('\n');
+}
+
+export function roundClosed(round: SaRound, pote: number): string {
+  return `*Apostas encerradas*: ${round.categoria}. Pote: *${pote}* SapeMoedas.`;
+}
+
+export function revealed(
+  round: SaRound,
+  winnerNames: string[],
+  top: { names: string[]; amount: number } | null,
+  p?: SaPlayer,
+): string {
+  const lines = [
+    `*${round.categoria}*`,
+    `${winnerNames.length > 1 ? 'Vencedores' : 'Vencedor'}: *${joinNames(winnerNames)}*`,
+  ];
+  if (round.bets.size === 0) lines.push('Ninguém apostou.');
+  else if (round.devolvida) lines.push('Ninguém acertou: apostas devolvidas.');
+  else if (top) lines.push(`Maior ganhador: ${joinNames(top.names)} (levou ${top.amount})`);
+  if (p) lines.push(`Seu saldo: *${p.saldo}*`);
+  return lines.join('\n');
+}
+
+function rankingLines(rows: SaStanding[]): string[] {
+  return rows.map((r) => `${r.pos}. ${r.player.nome}: ${r.total}${debtSuffix(r.player)}`);
+}
+
+function selfLine(rows: SaStanding[], p: SaPlayer | undefined): string[] {
+  if (!p) return [];
+  const me = rows.find((r) => r.player.key === p.key);
+  return me ? ['', `Você: ${me.pos}º, ${me.total}`] : [];
+}
+
+export function leaderboard(rows: SaStanding[], p: SaPlayer | undefined): string {
+  return ['*Ranking SapeAwards*', ...rankingLines(rows), ...selfLine(rows, p)].join('\n');
+}
+
+function statsLines(stats: SaStats, nameOf: (key: string) => string): string[] {
+  const lines: string[] = [];
+  if (stats.vidente) lines.push(`Vidente: ${joinNames(stats.vidente.keys.map(nameOf))} (${stats.vidente.acertos} ${stats.vidente.acertos === 1 ? 'acerto' : 'acertos'})`);
+  if (stats.zebra) lines.push(`Zebra: ${nameOf(stats.zebra.key)} multiplicou ${stats.zebra.mult.toFixed(1).replace('.', ',')}x em ${stats.zebra.categoria}`);
+  if (stats.tombo) lines.push(`Maior tombo: ${nameOf(stats.tombo.key)} perdeu ${stats.tombo.valor} em ${stats.tombo.categoria}`);
+  return lines.length ? ['', '*Destaques*', ...lines] : [];
+}
+
+export function final(rows: SaStanding[], stats: SaStats, p: SaPlayer | undefined, nameOf: (key: string) => string): string {
+  const podium = rows.filter((r) => r.pos <= 3).map((r) => `${MEDALS[r.pos - 1]} ${r.player.nome}: ${r.total}${debtSuffix(r.player)}`);
+  const rest = rankingLines(rows.filter((r) => r.pos > 3));
+  const lines = ['*SapeAwards: resultado final*', '', ...podium];
+  if (rest.length) lines.push('', ...rest);
+  lines.push(...statsLines(stats, nameOf), ...selfLine(rows, p));
+  if (PITUXO_NOTE) lines.push('', PITUXO_NOTE);
+  return lines.join('\n');
+}
+
+export function adminUsage(): string {
+  return [
+    '*SapeAwards (admin)*',
+    'sa start [saldo]: começa o jogo (padrão 100)',
+    'sa next: abre a próxima categoria',
+    'sa fechar: encerra as apostas da categoria',
+    'sa reveal: revela o vencedor e paga',
+    'sa leaderboard: manda o ranking a todos',
+    'sa end: encerra e manda o resultado final',
+    'sa status: estado do jogo e da planilha',
+  ].join('\n');
+}
+
+export function started(saldo: number): string {
+  return `*SapeAwards* começou! Saldo inicial: ${saldo}. Peça para todos mandarem *entrar* para o bot.`;
+}
+
+export function alreadyRunning(): string {
+  return 'Já existe um jogo em andamento. Use *sa end* antes de começar outro.';
+}
+
+export function notRunning(): string {
+  return 'Nenhum jogo em andamento. Use *sa start* para começar.';
+}
+
+export function roundPending(round: SaRound): string {
+  return `A categoria ${round.n} (${round.categoria}) ainda não foi revelada. Use *sa reveal* antes.`;
+}
+
+export function noOpenRound(): string {
+  return 'Não há categoria com apostas abertas.';
+}
+
+export function noRoundToReveal(): string {
+  return 'Não há categoria para revelar. Use *sa next* para abrir uma.';
+}
+
+export function noMoreCategories(total: number): string {
+  return `Acabaram as categorias (${total}). Use *sa end* para encerrar.`;
+}
+
+export function sheetError(): string {
+  return '⚠️ Não consegui ler a planilha secreta. Confira a permissão da conta de serviço e tente de novo.';
+}
+
+export function sheetRowProblem(row: number): string {
+  return `⚠️ A linha ${row} da planilha secreta está incompleta (ordem ou categoria). Peça ao organizador para corrigir.`;
+}
+
+export function sheetChanged(): string {
+  return '⚠️ A categoria atual não bate mais com a planilha secreta (a ordem mudou desde o *sa next*?). Peça ao organizador para conferir.';
+}
+
+export function winnerProblem(row: number): string {
+  return `⚠️ O vencedor da linha ${row} da planilha secreta está vazio ou não bate com a aba Pessoas. Peça ao organizador para corrigir e mande *sa reveal* de novo.`;
+}
+
+export function saveError(): string {
+  return 'Não consegui registrar agora. Tente de novo em instantes.';
+}
+
+export function adminOpened(round: SaRound, total: number): string {
+  return `Categoria ${round.n}/${total} aberta: *${round.categoria}*.`;
+}
+
+export function adminClosed(round: SaRound, pote: number): string {
+  return `Apostas encerradas em *${round.categoria}*: ${round.bets.size} apostas, pote ${pote}.`;
+}
+
+export function adminDone(action: string, sent: number, failed: string[]): string {
+  const base = `${action} Enviado a ${sent} ${sent === 1 ? 'participante' : 'participantes'}.`;
+  return failed.length ? `${base}\n⚠️ Não chegou para: ${failed.join(', ')}.` : base;
+}
+
+export function status(game: SaGame, sheet: SaSheet | null): string {
+  const lines = [`*SapeAwards*: ${game.status === 'on' ? 'em andamento' : game.status === 'fim' ? 'encerrado' : 'não começou'}`];
+  if (game.status !== 'off') {
+    lines.push(`Participantes: ${game.players.size}`);
+    const r = game.rounds[game.rounds.length - 1];
+    const total = sheet ? sheet.categories.length : '?';
+    if (r) {
+      let pote = 0;
+      for (const b of r.bets.values()) pote += b.valor;
+      lines.push(`Categoria ${r.n}/${total} (${r.status}): ${r.bets.size} apostas, pote ${pote}`);
+    } else {
+      lines.push(`Nenhuma categoria aberta ainda (${total} na planilha)`);
+    }
+  }
+  if (!sheet) {
+    lines.push('⚠️ Planilha secreta: não consegui ler.');
+    return lines.join('\n');
+  }
+  lines.push(`Planilha secreta: ${sheet.categories.length} categorias`);
+  if (sheet.problems.length) lines.push(`⚠️ Linhas incompletas: ${sheet.problems.join(', ')}`);
+  const bad = sheet.categories.filter((c) => c.vencedorInvalido).map((c) => c.row);
+  if (bad.length) lines.push(`⚠️ Linhas com vencedor vazio ou inválido: ${bad.join(', ')}`);
+  if (!sheet.problems.length && !bad.length) lines.push('Todas as linhas estão válidas.');
+  return lines.join('\n');
+}
