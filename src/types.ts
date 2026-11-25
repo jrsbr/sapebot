@@ -65,6 +65,7 @@ export interface IncomingMessage {
   id: string;
   type: string;
   text?: { body: string };
+  profileName?: string;
 }
 
 export interface AutoTask {
