@@ -13,6 +13,7 @@ Todos os dias, nos horários configurados (manhã e noite), o sistema lê a plan
 - [Regras de negócio](#regras-de-negocio)
 - [Comandos do usuário](#comandos-do-usuario)
 - [Comandos de administrador](#comandos-de-administrador)
+- [SapeAwards (evento temporário)](#sapeawards-evento-temporario)
 - [Rotinas agendadas](#rotinas-agendadas)
 - [Segurança e privacidade](#seguranca-e-privacidade)
 - [Limitações conhecidas](#limitacoes-conhecidas)
@@ -193,6 +194,19 @@ x remove -p João
 `x add` soma `n` Xs (padrão 1; `-m` opcional) e `x remove` tira os `n` Xs mais antigos da pessoa.
 
 Mensagens de erro são amigáveis e trazem um exemplo de uso correto. Aspas curvas inseridas automaticamente por teclados de celular são normalizadas, então `"…"` e `“…”` funcionam igual.
+
+## SapeAwards (evento temporário)
+
+Jogo de apostas para a cerimônia SapeAwards, isolado em `src/sapeawards/`. Fica desligado enquanto `SAPEAWARDS_SPREADSHEET_ID` estiver vazio.
+
+- **Planilha secreta** (`SAPEAWARDS_SPREADSHEET_ID`, aba `Vencedores`): `ordem | categoria | vencedor | vencedor_2 | vencedor_3`, com os vencedores escritos como na aba `Pessoas`. Só o bot e o organizador acessam; o bot lê os vencedores apenas no `sa reveal` e nunca os registra em log.
+- **Estado** (aba `SapeAwards` da planilha principal): log de eventos só de inclusão (`ts | tipo | msg_id | telefone | person_id | nome | rodada | categoria | alvo | valor`). O jogo é reconstruído a partir do último `start`, então um restart no meio da cerimônia não perde nada.
+- **Admin** (`ADMIN_PHONES`): `sa start [saldo]` (padrão 100), `sa next`, `sa fechar`, `sa reveal`, `sa leaderboard`, `sa end`, `sa status`.
+- **Participantes** (moradores ou não): `entrar [nome]`, apostas `nome valor`, `nome tudo` ou `valor nome` (podem ser trocadas até `sa fechar`) e `saldo`. Os indicados são as pessoas ativas da aba `Pessoas`.
+- **Regras:** o pote da categoria vai para quem acertou, proporcional à aposta e arredondado para cima; se ninguém acertar, as apostas são devolvidas. Quem chega a 0 recebe 1 moeda emprestada na próxima categoria, e a dívida é descontada no resultado final.
+- **Mensagens:** só os participantes recebem os avisos, enviados em paralelo e fora da fila normal (`sendTextNow`). Comandos que o bot já reconhece continuam no fluxo normal, e mensagens do jogo não entram na aba `Mensagens`.
+
+Para remover: apague `src/sapeawards/`, o gancho `withoutSapeAwards` em `src/webhook.ts`, a variável em `src/config.ts`, esta seção e a aba `SapeAwards`.
 
 ## Rotinas agendadas
 

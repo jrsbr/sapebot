@@ -47,6 +47,7 @@ import {
 } from './messaging';
 import type { XEntry } from './types';
 import { clearPending, getPending, setPending } from './pending';
+import { withoutSapeAwards } from './sapeawards';
 
 export const webhookRouter = Router();
 
@@ -100,8 +101,12 @@ function extractMessages(body: any): IncomingMessage[] {
   const out: IncomingMessage[] = [];
   for (const entry of body?.entry ?? []) {
     for (const change of entry?.changes ?? []) {
+      const names = new Map<string, string>();
+      for (const c of change?.value?.contacts ?? []) {
+        if (c?.wa_id && c?.profile?.name) names.set(c.wa_id, c.profile.name);
+      }
       for (const m of change?.value?.messages ?? []) {
-        out.push({ from: m.from, id: m.id, type: m.type, text: m.text });
+        out.push({ from: m.from, id: m.id, type: m.type, text: m.text, profileName: names.get(m.from) });
       }
     }
   }
@@ -109,7 +114,7 @@ function extractMessages(body: any): IncomingMessage[] {
 }
 
 async function processWebhookBody(body: any): Promise<void> {
-  const incoming = extractMessages(body);
+  const incoming = await withoutSapeAwards(extractMessages(body));
   if (incoming.length === 0) return; // pode ser evento de status (entregue/lido)
 
   let people: Person[];

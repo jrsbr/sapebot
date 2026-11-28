@@ -53,6 +53,8 @@ const schema = z.object({
   FLIGHT_ALERT_PHONE: z.string().default(''), // E.164; vazio = feature no-op
   SERPAPI_KEY: z.string().default(''),
   FLIGHTS_SPREADSHEET_ID: z.string().default(''),
+
+  SAPEAWARDS_SPREADSHEET_ID: z.string().default(''),
 });
 
 export type AppConfig = z.infer<typeof schema>;
