@@ -354,20 +354,19 @@ export function parseSheet(rows: SaSheetRow[], people: Person[]): SaSheet {
   const problems: number[] = [];
   const seen = new Set<number>();
   for (const { row, values } of rows) {
-    const cells = Object.values(values).map((v) => (v ?? '').trim());
-    if (cells.every((v) => v === '')) continue;
     const ordem = Number((values['ordem'] ?? '').trim());
     const categoria = (values['categoria'] ?? '').trim();
-    if (!Number.isInteger(ordem) || ordem < 1 || !categoria || seen.has(ordem)) {
-      problems.push(row);
-      continue;
-    }
-    seen.add(ordem);
     const names = Object.keys(values)
       .filter((k) => k.startsWith('vencedor'))
       .sort()
       .map((k) => (values[k] ?? '').trim())
       .filter(Boolean);
+    if (!categoria && names.length === 0) continue;
+    if (!Number.isInteger(ordem) || ordem < 1 || !categoria || seen.has(ordem)) {
+      problems.push(row);
+      continue;
+    }
+    seen.add(ordem);
     const ids = names.map((n) => matchWinner(pool, n));
     const valid = ids.filter((id): id is string => id !== null);
     const vencedorInvalido = names.length === 0 || valid.length !== names.length;
