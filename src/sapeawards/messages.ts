@@ -1,8 +1,9 @@
 import type { SaGame, SaPlayer, SaRound, SaStanding, SaStats, SaSheet, SaBetCheck } from './game';
+import type { LivePoll } from './live';
 
 export const PITUXO_NOTE = '';
 
-const MEDALS = ['🥇', '🥈', '🥉'];
+export const MEDALS = ['🥇', '🥈', '🥉'];
 
 function joinNames(names: string[]): string {
   if (names.length <= 1) return names.join('');
@@ -158,6 +159,10 @@ export function adminUsage(): string {
     'sa leaderboard: manda o ranking a todos',
     'sa end: encerra e manda o resultado final',
     'sa status: estado do jogo e da planilha',
+    'sa votar [segundos]: abre a próxima votação ao vivo (padrão 30s)',
+    'sa votar fechar: encerra a votação ao vivo agora',
+    'sa votar reiniciar: volta para a 1ª categoria da votação',
+    'sa telao: link do telão',
   ].join('\n');
 }
 
@@ -249,4 +254,64 @@ export function status(game: SaGame, sheet: SaSheet | null): string {
   if (bad.length) lines.push(`⚠️ Linhas com vencedor vazio ou inválido: ${bad.join(', ')}`);
   if (!sheet.problems.length && !bad.length) lines.push('Todas as linhas estão válidas.');
   return lines.join('\n');
+}
+
+export function liveOpened(poll: LivePoll, total: number, seconds: number): string {
+  return [
+    `*Votação ao vivo ${poll.n}/${total}: ${q(poll.categoria)}*`,
+    `Mande só o nome de quem merece (ex.: *ana*). Dá para trocar até acabar o tempo: ${seconds}s.`,
+  ].join('\n');
+}
+
+export function liveVoted(nome: string, trocou: boolean): string {
+  return `Voto ${trocou ? 'trocado para' : 'em'} *${nome}*. Pode trocar até acabar o tempo.`;
+}
+
+export function liveClosed(): string {
+  return 'Essa votação já fechou. Espere a próxima.';
+}
+
+export function liveNotFound(query: string): string {
+  return `Não achei "${query}" entre os indicados. Mande só o nome.`;
+}
+
+export function liveAmbiguous(names: string[]): string {
+  return ['Mais de um indicado parecido. Mande o nome completo:', ...names.map((n) => `*${n}*`)].join('\n');
+}
+
+export function liveHelp(): string {
+  return 'Votação ao vivo: mande só o nome de quem merece.';
+}
+
+export function liveResult(poll: LivePoll, names: string[], votos: number): string {
+  if (names.length === 0) return `*${q(poll.categoria)}*\nNinguém votou.`;
+  return `*${q(poll.categoria)}*\n${names.length > 1 ? 'Empate' : 'Vencedor'}: *${joinNames(names)}* (${votos} ${votos === 1 ? 'voto' : 'votos'})`;
+}
+
+export function adminLiveOpened(poll: LivePoll, total: number, seconds: number, url: string): string {
+  return `Votação ${poll.n}/${total} aberta por ${seconds}s: *${q(poll.categoria)}*.\nTelão: ${url}`;
+}
+
+export function adminTelao(url: string): string {
+  return `Telão (abra no navegador, em tela cheia): ${url}`;
+}
+
+export function liveAlreadyOpen(): string {
+  return 'Já há uma votação aberta. Use *sa votar fechar* para encerrar antes.';
+}
+
+export function liveNoneOpen(): string {
+  return 'Não há votação aberta.';
+}
+
+export function liveExhausted(total: number): string {
+  return `Acabaram as categorias da votação (${total}).`;
+}
+
+export function liveTabError(): string {
+  return '⚠️ Não consegui ler a aba Votacao da planilha principal.';
+}
+
+export function liveReset(): string {
+  return 'Votação ao vivo reiniciada: a próxima *sa votar* abre a 1ª categoria.';
 }
