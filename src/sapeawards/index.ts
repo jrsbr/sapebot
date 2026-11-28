@@ -34,6 +34,7 @@ import {
 import { appendSaEvents, loadLiveCategories, loadSaEvents, loadSecretRows } from './store';
 import { castVote, closePoll, livePoll, liveSeconds, tally, type LivePoll } from './live';
 import { TELAO_HTML } from './telao-page';
+import { TELAO_FUNDO_JPG } from './telao-fundo';
 import * as M from './messages';
 
 const PEOPLE_TTL_MS = 5 * 60_000;
@@ -598,6 +599,13 @@ export const sapeAwardsRouter = Router();
 sapeAwardsRouter.get('/sapeawards/telao', (req, res) => {
   if (!sapeAwardsEnabled() || !validToken(req.query.t)) return res.sendStatus(404);
   res.set('Cache-Control', 'no-store').type('html').send(TELAO_HTML);
+});
+
+const TELAO_FUNDO = Buffer.from(TELAO_FUNDO_JPG, 'base64');
+
+sapeAwardsRouter.get('/sapeawards/telao/fundo.jpg', (req, res) => {
+  if (!sapeAwardsEnabled() || !validToken(req.query.t)) return res.sendStatus(404);
+  res.set('Cache-Control', 'private, max-age=3600').type('jpg').send(TELAO_FUNDO);
 });
 
 sapeAwardsRouter.get('/sapeawards/telao/estado', async (req, res) => {
