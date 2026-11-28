@@ -40,8 +40,10 @@ export function playerHelp(): string {
   return `${HOW_TO_BET}\nMande *saldo* para ver seu saldo.`;
 }
 
-export function roundOpened(round: SaRound, total: number, p: SaPlayer): string {
-  const lines = [`*Categoria ${round.n}/${total}: ${round.categoria}*`, `Apostas abertas! ${HOW_TO_BET}`, `Seu saldo: *${p.saldo}*.`];
+export function roundOpened(round: SaRound, total: number, p: SaPlayer, acumulado: number): string {
+  const lines = [`*Categoria ${round.n}/${total}: ${round.categoria}*`, `Apostas abertas! ${HOW_TO_BET}`];
+  if (acumulado > 0) lines.push(`Pote acumulado: *${acumulado}* SapeMoedas.`);
+  lines.push(`Seu saldo: *${p.saldo}*.`);
   if (round.emprestimos.includes(p.key)) {
     lines.push(`Você estava zerado: ganhou 1 SapeMoeda emprestada (dívida: ${p.divida}).`);
   }
@@ -86,22 +88,25 @@ export function balance(p: SaPlayer, round: SaRound | undefined, betNome: string
   return lines.join('\n');
 }
 
-export function roundClosed(round: SaRound, pote: number): string {
-  return `*Apostas encerradas*: ${round.categoria}. Pote: *${pote}* SapeMoedas.`;
+export function roundClosed(round: SaRound, pote: number, acumulado: number): string {
+  const extra = acumulado > 0 ? ` (com ${acumulado} acumuladas)` : '';
+  return `*Apostas encerradas*: ${round.categoria}. Pote: *${pote}* SapeMoedas${extra}.`;
 }
 
 export function revealed(
   round: SaRound,
   winnerNames: string[],
   top: { names: string[]; amount: number } | null,
+  acumulado: number,
   p?: SaPlayer,
 ): string {
   const lines = [
     `*${round.categoria}*`,
     `${winnerNames.length > 1 ? 'Vencedores' : 'Vencedor'}: *${joinNames(winnerNames)}*`,
   ];
-  if (round.bets.size === 0) lines.push('Ninguém apostou.');
-  else if (round.devolvida) lines.push('Ninguém acertou: apostas devolvidas.');
+  if (round.devolvida) lines.push(round.bets.size === 0 ? 'Ninguém apostou: acumulado devolvido.' : 'Ninguém acertou: apostas e acumulado devolvidos.');
+  else if (round.bets.size === 0) lines.push(acumulado > 0 ? `Ninguém apostou. O acumulado de *${acumulado}* segue para a próxima.` : 'Ninguém apostou.');
+  else if (round.acumulou > 0) lines.push(`Ninguém acertou: o pote acumula. Acumulado para a próxima: *${acumulado}*.`);
   else if (top) lines.push(`Maior ganhador: ${joinNames(top.names)} (levou ${top.amount})`);
   if (p) lines.push(`Seu saldo: *${p.saldo}*`);
   return lines.join('\n');
@@ -226,6 +231,9 @@ export function status(game: SaGame, sheet: SaSheet | null): string {
     } else {
       lines.push(`Nenhuma categoria aberta ainda (${total} na planilha)`);
     }
+    let acumulado = 0;
+    for (const v of game.acumulado.values()) acumulado += v;
+    if (acumulado > 0) lines.push(`Acumulado: ${acumulado}`);
   }
   if (!sheet) {
     lines.push('⚠️ Planilha secreta: não consegui ler.');

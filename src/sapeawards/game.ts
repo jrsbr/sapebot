@@ -63,6 +63,8 @@ export interface SaRound {
   vencedores: string[];
   payouts: Map<string, number>;
   devolvida: boolean;
+  acumuladoUsado: number;
+  acumulou: number;
 }
 
 export interface SaGame {
@@ -70,11 +72,12 @@ export interface SaGame {
   saldoInicial: number;
   players: Map<string, SaPlayer>;
   rounds: SaRound[];
+  acumulado: Map<string, number>;
   msgIds: Set<string>;
 }
 
 export function emptyGame(): SaGame {
-  return { status: 'off', saldoInicial: SA_DEFAULT_SALDO, players: new Map(), rounds: [], msgIds: new Set() };
+  return { status: 'off', saldoInicial: SA_DEFAULT_SALDO, players: new Map(), rounds: [], acumulado: new Map(), msgIds: new Set() };
 }
 
 export function replay(events: SaEvent[]): SaGame {
@@ -103,6 +106,7 @@ export function applyEvent(game: SaGame, e: SaEvent): void {
       game.saldoInicial = e.valor;
       game.players = new Map();
       game.rounds = [];
+      game.acumulado = new Map();
       return;
     }
     case 'join': {
@@ -135,6 +139,8 @@ export function applyEvent(game: SaGame, e: SaEvent): void {
         vencedores: [],
         payouts: new Map(),
         devolvida: false,
+        acumuladoUsado: 0,
+        acumulou: 0,
       });
       return;
     }
@@ -157,10 +163,21 @@ export function applyEvent(game: SaGame, e: SaEvent): void {
       const r = roundAt(game, e.rodada);
       if (!r || !isPending(r)) return;
       r.vencedores = e.alvo.split(',').map((s) => s.trim()).filter(Boolean);
-      const s = settle([...r.bets.values()], r.vencedores);
-      r.payouts = s.payouts;
-      r.devolvida = s.devolvida;
-      for (const [key, amount] of s.payouts) {
+      const bets = [...r.bets.values()];
+      const carry = carryTotal(game);
+      const s = settle(bets, r.vencedores, carry);
+      if (s.payouts.size > 0) {
+        r.payouts = s.payouts;
+        r.acumuladoUsado = carry;
+        game.acumulado = new Map();
+      } else if (e.valor === 1) {
+        r.payouts = refunds(game, bets);
+        r.devolvida = bets.length > 0 || carry > 0;
+      } else {
+        for (const b of bets) game.acumulado.set(b.key, (game.acumulado.get(b.key) ?? 0) + b.valor);
+        r.acumulou = pot(bets);
+      }
+      for (const [key, amount] of r.payouts) {
         const p = game.players.get(key);
         if (p) p.saldo += amount;
       }
@@ -169,13 +186,15 @@ export function applyEvent(game: SaGame, e: SaEvent): void {
     }
     case 'end': {
       if (game.status !== 'on') return;
+      const pending: SaBet[] = [];
       for (const r of game.rounds) {
         if (!isPending(r)) continue;
-        for (const b of r.bets.values()) {
-          const p = game.players.get(b.key);
-          if (p) p.saldo += b.valor;
-        }
+        pending.push(...r.bets.values());
         r.status = 'cancelada';
+      }
+      for (const [key, amount] of refunds(game, pending)) {
+        const p = game.players.get(key);
+        if (p) p.saldo += amount;
       }
       game.status = 'fim';
       return;
@@ -189,21 +208,31 @@ export function pot(bets: Iterable<SaBet>): number {
   return total;
 }
 
-export function settle(bets: SaBet[], vencedores: string[]): { pote: number; payouts: Map<string, number>; devolvida: boolean } {
-  const pote = pot(bets);
+export function carryTotal(game: SaGame): number {
+  let total = 0;
+  for (const v of game.acumulado.values()) total += v;
+  return total;
+}
+
+function refunds(game: SaGame, bets: SaBet[]): Map<string, number> {
+  const out = new Map(game.acumulado);
+  for (const b of bets) out.set(b.key, (out.get(b.key) ?? 0) + b.valor);
+  game.acumulado = new Map();
+  return out;
+}
+
+export function settle(bets: SaBet[], vencedores: string[], extra = 0): { pote: number; payouts: Map<string, number> } {
+  const pote = pot(bets) + extra;
   const winners = bets.filter((b) => vencedores.includes(b.alvo));
   const winSum = pot(winners);
   const payouts = new Map<string, number>();
-  if (winSum === 0) {
-    for (const b of bets) payouts.set(b.key, b.valor);
-    return { pote, payouts, devolvida: bets.length > 0 };
-  }
+  if (winSum === 0) return { pote, payouts };
   for (const b of winners) payouts.set(b.key, Math.ceil((b.valor * pote) / winSum));
-  return { pote, payouts, devolvida: false };
+  return { pote, payouts };
 }
 
 export function topEarners(round: SaRound): { keys: string[]; amount: number } | null {
-  if (round.status !== 'revelada' || round.devolvida || round.payouts.size === 0) return null;
+  if (round.status !== 'revelada' || round.devolvida || round.acumulou > 0 || round.payouts.size === 0) return null;
   const amount = Math.max(...round.payouts.values());
   const keys = [...round.payouts.entries()].filter(([, v]) => v === amount).map(([k]) => k);
   return { keys, amount };
