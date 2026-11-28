@@ -89,3 +89,15 @@ export async function loadSecretRows(): Promise<SaSheetRow[]> {
   );
   return toRecords((res.data.values ?? []) as unknown[][]);
 }
+
+export const SA_LIVE_TAB = 'Votacao';
+
+export async function loadLiveCategories(): Promise<string[]> {
+  const res = await getClient().spreadsheets.values.get(
+    { spreadsheetId: env.GOOGLE_SHEETS_SPREADSHEET_ID, range: SA_LIVE_TAB, valueRenderOption: 'FORMATTED_VALUE' },
+    TIMEOUT,
+  );
+  return toRecords((res.data.values ?? []) as unknown[][])
+    .map((r) => (r.values['categoria'] ?? '').trim())
+    .filter(Boolean);
+}

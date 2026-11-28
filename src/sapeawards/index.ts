@@ -1,3 +1,5 @@
+import crypto from 'crypto';
+import { Router } from 'express';
 import { env } from '../config';
 import { logger } from '../logger';
 import { loadPeople } from '../sheets';
@@ -9,6 +11,7 @@ import type { IncomingMessage, Person } from '../types';
 import {
   SA_DEFAULT_SALDO,
   applyEvent,
+  emptyGame,
   carryTotal,
   checkBet,
   currentRound,
@@ -28,7 +31,9 @@ import {
   type SaSheet,
   type SaTipo,
 } from './game';
-import { appendSaEvents, loadSaEvents, loadSecretRows } from './store';
+import { appendSaEvents, loadLiveCategories, loadSaEvents, loadSecretRows } from './store';
+import { castVote, closePoll, livePoll, liveSeconds, tally, type LivePoll } from './live';
+import { TELAO_HTML } from './telao-page';
 import * as M from './messages';
 
 const PEOPLE_TTL_MS = 5 * 60_000;
@@ -58,9 +63,11 @@ interface State {
 let state: State | null = null;
 let stateFailAt = 0;
 let peopleCache: { at: number; people: Person[] } | null = null;
+let peopleLoading: Promise<Person[]> | null = null;
 let lock: Promise<unknown> = Promise.resolve();
 let delivery: Promise<unknown> = Promise.resolve();
 const seen = new Set<string>();
+const live: { polls: LivePoll[]; total: number; openedBy: string; timer: NodeJS.Timeout | null } = { polls: [], total: 0, openedBy: '', timer: null };
 
 export function sapeAwardsEnabled(): boolean {
   return Boolean(env.SAPEAWARDS_SPREADSHEET_ID);
@@ -138,14 +145,28 @@ async function getState(force: boolean): Promise<State> {
 
 async function getPeople(): Promise<Person[]> {
   if (peopleCache && Date.now() - peopleCache.at < PEOPLE_TTL_MS) return peopleCache.people;
-  const people = await Promise.race([
-    loadPeople(),
-    sleep(PEOPLE_TIMEOUT_MS).then((): never => {
-      throw new Error('tempo esgotado ao ler Pessoas');
-    }),
-  ]);
-  peopleCache = { at: Date.now(), people };
-  return people;
+  if (!peopleLoading) {
+    peopleLoading = Promise.race([
+      loadPeople(),
+      sleep(PEOPLE_TIMEOUT_MS).then((): never => {
+        throw new Error('tempo esgotado ao ler Pessoas');
+      }),
+    ])
+      .then((people) => {
+        peopleCache = { at: Date.now(), people };
+        return people;
+      })
+      .catch((err) => {
+        if (!peopleCache) throw err;
+        logger.warn('SapeAwards: usando a última lista de Pessoas.', { error: (err as Error).message });
+        peopleCache.at = Date.now() - PEOPLE_TTL_MS + 30_000;
+        return peopleCache.people;
+      })
+      .finally(() => {
+        peopleLoading = null;
+      });
+  }
+  return peopleLoading;
 }
 
 async function readSheet(): Promise<SaSheet | null> {
@@ -205,24 +226,41 @@ async function route(msg: IncomingMessage): Promise<Plan | null> {
   return plan;
 }
 
+function openPoll(): LivePoll | undefined {
+  const last = live.polls[live.polls.length - 1];
+  return last && last.status === 'aberta' ? last : undefined;
+}
+
 async function player(msg: IncomingMessage, text: string, norm: string, first: string, st: State): Promise<Plan | null> {
   const game = st.game;
-  if (game.status !== 'on') return null;
+  const poll = openPoll();
+  if (game.status !== 'on' && !poll) return null;
   const people = await getPeople();
   const me = game.players.get(brPhoneKey(msg.from));
   const resident = findPersonByPhone(people, msg.from);
 
-  if (first === 'entrar') return join(msg, text, st, resident, me);
-  if (!me) return resident ? null : reply(msg.from, M.notJoined());
+  if (first === 'entrar') return game.status === 'on' ? join(msg, text, st, resident, me) : null;
+  if (!me && !resident) return game.status === 'on' ? reply(msg.from, M.notJoined()) : null;
   if (resident && parseMessage(text).type !== 'unknown') return null;
-  if (norm === 'saldo') return reply(msg.from, M.balance(me, currentRound(game), currentBetName(game, me, people)));
+  if (me && norm === 'saldo') return reply(msg.from, M.balance(me, currentRound(game), currentBetName(game, me, people)));
 
   const bet = parseBetText(text);
-  if (bet) {
+  if (poll && !bet) return vote(msg, text, people, poll, Boolean(resident), Boolean(me));
+  if (bet && me && game.status === 'on') {
     const plan = await placeBet(msg, bet, st, people, me, Boolean(resident));
     if (plan) return plan;
   }
-  return resident ? null : reply(msg.from, M.playerHelp());
+  return resident ? null : reply(msg.from, poll ? M.liveHelp() : M.playerHelp());
+}
+
+function vote(msg: IncomingMessage, text: string, people: Person[], poll: LivePoll, resident: boolean, joined: boolean): Plan | null {
+  const res = resolveNominee(people, text);
+  if (resident && !joined && res.kind !== 'exact') return null;
+  if (res.kind === 'none') return resident ? null : reply(msg.from, M.liveNotFound(cleanName(text)));
+  if (res.kind === 'ambiguous') return reply(msg.from, M.liveAmbiguous(res.candidates.map((c) => c.nome)));
+  const r = castVote(poll, brPhoneKey(msg.from), res.person.person_id, Date.now());
+  if (r === 'fechada') return reply(msg.from, M.liveClosed());
+  return reply(msg.from, M.liveVoted(res.person.nome, r === 'trocou'));
 }
 
 function currentBetName(game: SaGame, me: SaPlayer, people: Person[]): string | null {
@@ -307,6 +345,12 @@ async function admin(msg: IncomingMessage, norm: string, st: State): Promise<Pla
       return adminEnd(msg, st);
     case 'status':
       return reply(msg.from, M.status(st.game, await readSheet()));
+    case 'votar':
+      if (arg === 'fechar') return adminLiveClose(msg.from, st);
+      if (arg === 'reiniciar') return adminLiveReset(msg.from);
+      return adminLiveOpen(msg.from, arg, st);
+    case 'telao':
+      return reply(msg.from, M.adminTelao(telaoUrl()));
     default:
       return reply(msg.from, M.adminUsage());
   }
@@ -444,3 +488,124 @@ async function deliver(plan: Plan): Promise<void> {
   delivery = p.then(() => undefined, () => undefined);
   return p;
 }
+
+async function adminLiveOpen(adminTo: string, arg: string, st: State): Promise<Plan> {
+  if (openPoll()) return reply(adminTo, M.liveAlreadyOpen());
+  const seconds = liveSeconds(arg);
+  if (seconds === null) return reply(adminTo, M.adminUsage());
+  let categories: string[];
+  try {
+    categories = await loadLiveCategories();
+  } catch (err) {
+    logger.error('SapeAwards: falha ao ler a aba de votação.', { error: (err as Error).message });
+    return reply(adminTo, M.liveTabError());
+  }
+  const n = live.polls.length + 1;
+  const categoria = categories[n - 1];
+  if (!categoria) return reply(adminTo, M.liveExhausted(categories.length));
+  const poll = livePoll(n, categoria, seconds, Date.now());
+  live.polls.push(poll);
+  live.total = categories.length;
+  live.openedBy = adminTo;
+  if (live.timer) clearTimeout(live.timer);
+  live.timer = setTimeout(() => void autoClose(n), seconds * 1000 + 500);
+  const url = telaoUrl();
+  return broadcast(st.game, () => M.liveOpened(poll, live.total, seconds), adminTo, (sent, failed) =>
+    M.adminDone(M.adminLiveOpened(poll, live.total, seconds, url), sent, failed),
+  );
+}
+
+async function liveResultPlan(poll: LivePoll, adminTo: string, game: SaGame): Promise<Plan> {
+  closePoll(poll);
+  if (live.timer) clearTimeout(live.timer);
+  live.timer = null;
+  const people = await getPeople().catch(() => peopleCache?.people ?? []);
+  const names = poll.vencedores.map((id) => people.find((p) => p.person_id === id)?.nome ?? id);
+  const votos = tally(poll)[0]?.votos ?? 0;
+  const body = M.liveResult(poll, names, votos);
+  return broadcast(game, () => body, adminTo, (sent, failed) => adminPrefix(game, adminTo, () => body) + M.adminDone('Votação encerrada.', sent, failed));
+}
+
+function adminLiveReset(adminTo: string): Plan {
+  if (openPoll()) return reply(adminTo, M.liveAlreadyOpen());
+  live.polls = [];
+  return reply(adminTo, M.liveReset());
+}
+
+async function adminLiveClose(adminTo: string, st: State): Promise<Plan> {
+  const poll = openPoll();
+  if (!poll) return reply(adminTo, M.liveNoneOpen());
+  return liveResultPlan(poll, adminTo, st.game);
+}
+
+async function autoClose(n: number): Promise<void> {
+  try {
+    const plan = await serialize(async () => {
+      const poll = openPoll();
+      if (!poll || poll.n !== n) return null;
+      const st = state ?? (await getState(true).catch(() => null));
+      return liveResultPlan(poll, live.openedBy, st?.game ?? emptyGame());
+    });
+    if (plan) await deliver(plan);
+  } catch (err) {
+    logger.error('SapeAwards: falha ao encerrar a votação ao vivo.', { error: (err as Error).message });
+  }
+}
+
+function telaoToken(): string {
+  const key = env.META_APP_SECRET || env.GOOGLE_PRIVATE_KEY;
+  return crypto.createHmac('sha256', key).update(`telao:${env.SAPEAWARDS_SPREADSHEET_ID}`).digest('hex').slice(0, 24);
+}
+
+function telaoUrl(): string {
+  const path = `/sapeawards/telao?t=${telaoToken()}`;
+  const domain = process.env.RAILWAY_PUBLIC_DOMAIN;
+  return domain ? `https://${domain}${path}` : path;
+}
+
+function validToken(t: unknown): boolean {
+  const expected = Buffer.from(telaoToken());
+  if (typeof t !== 'string') return false;
+  const got = Buffer.from(t);
+  return got.length === expected.length && crypto.timingSafeEqual(got, expected);
+}
+
+async function telaoState(): Promise<Record<string, unknown>> {
+  const people = await getPeople().catch(() => peopleCache?.people ?? []);
+  const nameOf = (id: string) => people.find((p) => p.person_id === id)?.nome ?? id;
+  const podio = state && state.game.status !== 'off'
+    ? standings(state.game).filter((r) => r.pos <= 3).map((r) => ({ medalha: M.MEDALS[r.pos - 1], nome: r.player.nome, total: r.total }))
+    : [];
+  const last = live.polls[live.polls.length - 1];
+  if (!last) return { fase: 'espera', podio };
+  const rows = tally(last);
+  const base = {
+    n: last.n,
+    total: live.total,
+    categoria: last.categoria,
+    votos: last.votes.size,
+    barras: rows.map((r) => ({ id: r.personId, nome: nameOf(r.personId), votos: r.votos })),
+    podio,
+  };
+  if (last.status === 'aberta') {
+    return { ...base, fase: 'aberta', restanteMs: Math.max(0, last.endsAt - Date.now()), duracaoMs: last.endsAt - last.startedAt };
+  }
+  return { ...base, fase: 'resultado', vencedores: last.vencedores.map(nameOf), votosVencedor: rows[0]?.votos ?? 0 };
+}
+
+export const sapeAwardsRouter = Router();
+
+sapeAwardsRouter.get('/sapeawards/telao', (req, res) => {
+  if (!sapeAwardsEnabled() || !validToken(req.query.t)) return res.sendStatus(404);
+  res.set('Cache-Control', 'no-store').type('html').send(TELAO_HTML);
+});
+
+sapeAwardsRouter.get('/sapeawards/telao/estado', async (req, res) => {
+  if (!sapeAwardsEnabled() || !validToken(req.query.t)) return res.sendStatus(404);
+  try {
+    res.set('Cache-Control', 'no-store').json(await telaoState());
+  } catch (err) {
+    logger.error('SapeAwards: falha ao montar o estado do telão.', { error: (err as Error).message });
+    res.sendStatus(500);
+  }
+});
