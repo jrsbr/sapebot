@@ -6,54 +6,66 @@ export const TELAO_HTML = `<!doctype html>
 <title>SapeAwards ao vivo</title>
 <style>
   :root {
-    --bg1: #6a2fd1; --bg2: #46178f; --bg3: #220a4a;
-    --c0: #e21b3c; --c1: #1368ce; --c2: #d89e00; --c3: #26890c; --c4: #0aa3a3; --c5: #c2187a;
+    --red: #e3202d; --red-dark: #8f0d18; --red-deep: #22030a; --white: #ffffff;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
   body {
-    background: radial-gradient(circle at 18% 8%, var(--bg1) 0%, var(--bg2) 42%, var(--bg3) 100%);
-    color: #fff;
+    background-color: var(--red-deep);
+    background-image: radial-gradient(circle at 18% 8%, #9b1220 0%, #4d0710 45%, var(--red-deep) 100%);
+    background-size: cover; background-position: center;
+    color: var(--white);
     font-family: "Montserrat", "Segoe UI", system-ui, -apple-system, sans-serif;
     overflow: hidden;
   }
-  .screen { position: absolute; inset: 0; display: none; flex-direction: column; padding: 4vh 5vw; }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none;
+    background: linear-gradient(180deg, rgba(25, 0, 4, .62) 0%, rgba(25, 0, 4, .84) 100%);
+  }
+  .screen { position: absolute; inset: 0; z-index: 1; display: none; flex-direction: column; padding: 4vh 5vw; }
   .screen.on { display: flex; }
-  .brand { font-weight: 900; letter-spacing: .04em; font-size: clamp(18px, 2.2vw, 34px); opacity: .85; }
-  .brand b { color: #ffd23f; }
+  .sape { color: var(--red); }
+  .brand { font-weight: 900; letter-spacing: .04em; font-size: clamp(18px, 2.2vw, 34px); text-shadow: 0 3px 0 rgba(0,0,0,.45); }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 3vw; }
-  .counter { font-weight: 800; font-size: clamp(16px, 2vw, 30px); opacity: .9; }
+  .counter { font-weight: 800; font-size: clamp(16px, 2vw, 30px); }
   .question {
-    margin: 3vh 0 3vh; background: #fff; color: #1d1d1f; border-radius: 18px;
+    margin: 3vh 0 3vh; background: var(--white); color: var(--red-dark); border-radius: 18px;
     padding: 2.6vh 3vw; text-align: center; font-weight: 900; line-height: 1.12;
-    font-size: clamp(30px, 4.6vw, 80px); box-shadow: 0 14px 0 rgba(0,0,0,.18);
+    font-size: clamp(30px, 4.6vw, 80px); box-shadow: 0 14px 0 var(--red);
   }
   .row { display: flex; gap: 3vw; flex: 1; min-height: 0; }
   .timer {
     flex: 0 0 auto; width: clamp(120px, 15vh, 220px); height: clamp(120px, 15vh, 220px); border-radius: 50%;
     display: grid; place-items: center; font-weight: 900; font-size: clamp(44px, 7vh, 96px);
-    background: conic-gradient(#ffd23f var(--p, 100%), rgba(255,255,255,.14) 0);
+    background: conic-gradient(var(--red) var(--p, 100%), rgba(255,255,255,.2) 0);
     position: relative;
   }
-  .timer::after { content: ""; position: absolute; inset: 10px; border-radius: 50%; background: var(--bg2); }
+  .timer::after { content: ""; position: absolute; inset: 10px; border-radius: 50%; background: var(--red-deep); }
   .timer span { position: relative; z-index: 1; }
-  .timer.hurry span { color: #ff6b6b; animation: pulse .5s ease-in-out infinite alternate; }
+  .timer.hurry span { color: #ff8a93; animation: pulse .5s ease-in-out infinite alternate; }
   .side { display: flex; flex-direction: column; align-items: center; gap: 2vh; }
   .votes { text-align: center; font-weight: 800; font-size: clamp(18px, 2.4vh, 34px); }
   .votes strong { display: block; font-size: clamp(40px, 7vh, 96px); line-height: 1; }
   .bars { flex: 1; display: flex; flex-direction: column; gap: 1.2vh; justify-content: flex-start; min-width: 0; }
-  .bar { position: relative; height: clamp(34px, 6.4vh, 76px); border-radius: 12px; background: rgba(255,255,255,.1); overflow: hidden; }
-  .fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 12px; transition: width .7s cubic-bezier(.2,.9,.3,1.2); }
-  .label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 1.6vw; font-weight: 800; font-size: clamp(18px, 3vh, 40px); text-shadow: 0 2px 0 rgba(0,0,0,.25); }
-  .empty { margin: auto; text-align: center; font-weight: 800; font-size: clamp(24px, 4vh, 54px); opacity: .8; }
-  .hint { text-align: center; font-weight: 700; font-size: clamp(16px, 2.4vh, 32px); opacity: .85; margin-top: 2vh; }
+  .bar { position: relative; height: clamp(34px, 6.4vh, 76px); border-radius: 12px; background: rgba(255,255,255,.14); overflow: hidden; }
+  .fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 12px; background: var(--red); transition: width .7s cubic-bezier(.2,.9,.3,1.2); }
+  .bar.lead .fill { background: var(--white); }
+  .label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 1.6vw; font-weight: 800; font-size: clamp(18px, 3vh, 40px); text-shadow: 0 2px 0 rgba(0,0,0,.3); }
+  .bar.lead .label { color: var(--red-dark); text-shadow: none; }
+  .empty { margin: auto; text-align: center; font-weight: 800; font-size: clamp(24px, 4vh, 54px); }
+  .hint { text-align: center; font-weight: 700; font-size: clamp(16px, 2.4vh, 32px); margin-top: 2vh; text-shadow: 0 2px 0 rgba(0,0,0,.45); }
+  .banner {
+    align-self: center; text-align: center; background: var(--red); color: var(--white); font-weight: 900;
+    letter-spacing: .06em; border-radius: 14px; padding: 1.6vh 3vw; font-size: clamp(20px, 3.4vh, 46px);
+    box-shadow: 0 10px 0 var(--red-dark);
+  }
   .center { margin: auto; text-align: center; }
-  .big { font-weight: 900; font-size: clamp(56px, 10vw, 190px); line-height: 1; text-shadow: 0 10px 0 rgba(0,0,0,.2); }
-  .sub { font-weight: 800; font-size: clamp(22px, 3.6vh, 52px); opacity: .9; margin-top: 2vh; }
-  .winner { font-weight: 900; font-size: clamp(56px, 9vw, 170px); line-height: 1.05; color: #ffd23f; text-shadow: 0 10px 0 rgba(0,0,0,.25); animation: pop .8s cubic-bezier(.2,1.6,.4,1) both; }
-  .tag { display: inline-block; background: #fff; color: #46178f; font-weight: 900; border-radius: 999px; padding: 1vh 2.4vw; font-size: clamp(18px, 3vh, 40px); margin-bottom: 3vh; }
-  .podium { margin-top: 5vh; display: flex; flex-direction: column; gap: 1.4vh; align-items: center; font-weight: 800; font-size: clamp(22px, 3.8vh, 52px); }
-  .confetti { position: fixed; top: -4vh; width: 1.1vw; height: 1.8vw; border-radius: 3px; opacity: .95; animation: fall linear forwards; pointer-events: none; }
+  .big { font-weight: 900; font-size: clamp(56px, 10vw, 190px); line-height: 1; text-shadow: 0 10px 0 rgba(0,0,0,.4); }
+  .sub { font-weight: 800; font-size: clamp(22px, 3.6vh, 52px); margin-top: 2vh; text-shadow: 0 3px 0 rgba(0,0,0,.45); }
+  .winner { font-weight: 900; font-size: clamp(56px, 9vw, 170px); line-height: 1.05; color: var(--white); text-shadow: 0 0 40px rgba(227,32,45,.9), 0 10px 0 var(--red-dark); animation: pop .8s cubic-bezier(.2,1.6,.4,1) both; }
+  .tag { display: inline-block; background: var(--red); color: var(--white); font-weight: 900; border-radius: 999px; padding: 1vh 2.4vw; font-size: clamp(18px, 3vh, 40px); margin-bottom: 3vh; }
+  .podium { margin-top: 5vh; display: flex; flex-direction: column; gap: 1.4vh; align-items: center; font-weight: 800; font-size: clamp(22px, 3.8vh, 52px); text-shadow: 0 3px 0 rgba(0,0,0,.45); }
+  .confetti { position: fixed; z-index: 2; top: -4vh; width: 1.1vw; height: 1.8vw; border-radius: 3px; opacity: .95; animation: fall linear forwards; pointer-events: none; }
   @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
   @keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.12); } }
@@ -61,17 +73,17 @@ export const TELAO_HTML = `<!doctype html>
 </head>
 <body>
 <section id="espera" class="screen on">
-  <div class="top"><div class="brand"><b>Sape</b>Awards</div><div></div></div>
+  <div class="top"><div class="brand"><span class="sape">Sape</span>Awards</div><div></div></div>
   <div class="center">
-    <div class="big"><span style="color:#ffd23f">Sape</span>Awards</div>
+    <div class="big"><span class="sape">Sape</span>Awards</div>
     <div class="sub">Votação ao vivo</div>
     <div class="podium" id="podium"></div>
   </div>
-  <div class="hint">Mande o nome de quem merece no WhatsApp do Sapebot</div>
+  <div class="banner">VOTAÇÃO DE MALUCO PRA GERAL BEBER SEM PARAR</div>
 </section>
 
 <section id="aberta" class="screen">
-  <div class="top"><div class="brand"><b>Sape</b>Awards ao vivo</div><div class="counter" id="contador"></div></div>
+  <div class="top"><div class="brand"><span class="sape">Sape</span>Awards ao vivo</div><div class="counter" id="contador"></div></div>
   <div class="question" id="pergunta"></div>
   <div class="row">
     <div class="side">
@@ -84,7 +96,7 @@ export const TELAO_HTML = `<!doctype html>
 </section>
 
 <section id="resultado" class="screen">
-  <div class="top"><div class="brand"><b>Sape</b>Awards ao vivo</div><div class="counter" id="contador2"></div></div>
+  <div class="top"><div class="brand"><span class="sape">Sape</span>Awards ao vivo</div><div class="counter" id="contador2"></div></div>
   <div class="center">
     <div class="tag" id="categoria"></div>
     <div class="winner" id="vencedor"></div>
@@ -96,7 +108,6 @@ export const TELAO_HTML = `<!doctype html>
 <script>
 (function () {
   var token = new URLSearchParams(location.search).get('t') || '';
-  var colors = ['var(--c0)', 'var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)'];
   var state = null;
   var fetchedAt = 0;
   var celebrated = -1;
@@ -137,7 +148,7 @@ export const TELAO_HTML = `<!doctype html>
         name.textContent = b.nome;
       }
       box.appendChild(row);
-      row.children[0].style.background = colors[i % colors.length];
+      row.classList.toggle('lead', i === 0);
       row.children[0].style.width = Math.max(6, Math.round((b.votos / max) * 100)) + '%';
       row.children[1].children[1].textContent = String(b.votos);
     });
@@ -154,7 +165,7 @@ export const TELAO_HTML = `<!doctype html>
   }
 
   function confetti() {
-    var palette = ['#e21b3c', '#1368ce', '#d89e00', '#26890c', '#ffd23f', '#ffffff', '#c2187a'];
+    var palette = ['#e3202d', '#ffffff', '#ff5a66', '#8f0d18', '#ffd1d4'];
     for (var i = 0; i < 140; i++) {
       var c = document.createElement('div');
       c.className = 'confetti';
@@ -235,6 +246,46 @@ export const TELAO_HTML = `<!doctype html>
       })
       .catch(function () {});
   }
+
+  var BG_KEY = 'sapeawards-fundo';
+  function applyBg(url) {
+    document.body.style.backgroundImage = 'url(' + url + ')';
+  }
+  function loadBg(file) {
+    if (!file || String(file.type).indexOf('image/') !== 0) return;
+    var src = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      var scale = Math.min(1, 1920 / img.width);
+      var c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      var data = c.toDataURL('image/jpeg', 0.8);
+      URL.revokeObjectURL(src);
+      applyBg(data);
+      try { localStorage.setItem(BG_KEY, data); } catch (e) {}
+    };
+    img.src = src;
+  }
+  var saved = null;
+  try { saved = localStorage.getItem(BG_KEY); } catch (e) {}
+  applyBg(saved || '/sapeawards/telao/fundo.jpg?t=' + encodeURIComponent(token));
+  var picker = document.createElement('input');
+  picker.type = 'file';
+  picker.accept = 'image/*';
+  picker.style.display = 'none';
+  document.body.appendChild(picker);
+  picker.addEventListener('change', function () {
+    if (picker.files && picker.files[0]) loadBg(picker.files[0]);
+    picker.value = '';
+  });
+  document.addEventListener('dblclick', function () { picker.click(); });
+  document.addEventListener('dragover', function (e) { e.preventDefault(); });
+  document.addEventListener('drop', function (e) {
+    e.preventDefault();
+    if (e.dataTransfer && e.dataTransfer.files[0]) loadBg(e.dataTransfer.files[0]);
+  });
 
   load();
   setInterval(load, 1000);
