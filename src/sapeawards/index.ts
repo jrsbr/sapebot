@@ -9,6 +9,7 @@ import type { IncomingMessage, Person } from '../types';
 import {
   SA_DEFAULT_SALDO,
   applyEvent,
+  carryTotal,
   checkBet,
   currentRound,
   endStats,
@@ -331,7 +332,8 @@ async function adminNext(msg: IncomingMessage, st: State): Promise<Plan> {
   if (!sheet) return reply(msg.from, M.sheetError());
   if (resend && cur) {
     const total = sheet.categories.length;
-    return broadcast(game, (p) => M.roundOpened(cur, total, p), msg.from, (sent, failed) => M.adminDone(`Aviso da categoria ${cur.n} reenviado.`, sent, failed));
+    const acumulado = carryTotal(game);
+    return broadcast(game, (p) => M.roundOpened(cur, total, p, acumulado), msg.from, (sent, failed) => M.adminDone(`Aviso da categoria ${cur.n} reenviado.`, sent, failed));
   }
   if (sheet.problems.length) return reply(msg.from, M.sheetRowProblem(sheet.problems[0]));
   const n = game.rounds.length + 1;
@@ -340,7 +342,8 @@ async function adminNext(msg: IncomingMessage, st: State): Promise<Plan> {
   if (!(await commit(st, [ev('open', msg, { rodada: n, categoria: cat.categoria })]))) return reply(msg.from, M.saveError());
   const round = currentRound(game)!;
   const total = sheet.categories.length;
-  return broadcast(game, (p) => M.roundOpened(round, total, p), msg.from, (sent, failed) => M.adminDone(M.adminOpened(round, total), sent, failed));
+  const acumulado = carryTotal(game);
+  return broadcast(game, (p) => M.roundOpened(round, total, p, acumulado), msg.from, (sent, failed) => M.adminDone(M.adminOpened(round, total), sent, failed));
 }
 
 async function adminClose(msg: IncomingMessage, st: State): Promise<Plan> {
@@ -349,8 +352,9 @@ async function adminClose(msg: IncomingMessage, st: State): Promise<Plan> {
   const cur = currentRound(game);
   if (!cur || cur.status !== 'aberta') return reply(msg.from, M.noOpenRound());
   if (!(await commit(st, [ev('close', msg, { rodada: cur.n })]))) return reply(msg.from, M.saveError());
-  const pote = pot(cur.bets.values());
-  return broadcast(game, () => M.roundClosed(cur, pote), msg.from, (sent, failed) => M.adminDone(M.adminClosed(cur, pote), sent, failed));
+  const acumulado = carryTotal(game);
+  const pote = pot(cur.bets.values()) + acumulado;
+  return broadcast(game, () => M.roundClosed(cur, pote, acumulado), msg.from, (sent, failed) => M.adminDone(M.adminClosed(cur, pote), sent, failed));
 }
 
 async function adminReveal(msg: IncomingMessage, st: State): Promise<Plan> {
@@ -366,16 +370,18 @@ async function adminReveal(msg: IncomingMessage, st: State): Promise<Plan> {
   const people = await getPeople();
   const events: SaEvent[] = [];
   if (cur.status === 'aberta') events.push(ev('close', msg, { rodada: cur.n }));
-  events.push(ev('reveal', msg, { rodada: cur.n, alvo: cat.vencedores.join(',') }));
+  const final = cur.n === sheet.categories.length ? 1 : 0;
+  events.push(ev('reveal', msg, { rodada: cur.n, alvo: cat.vencedores.join(','), valor: final }));
   if (!(await commit(st, events))) return reply(msg.from, M.saveError());
   const winnerNames = cur.vencedores.map((id) => people.find((p) => p.person_id === id)?.nome ?? id);
   const top = topEarners(cur);
   const topInfo = top ? { names: top.keys.map((k) => game.players.get(k)?.nome ?? '?'), amount: top.amount } : null;
+  const acumulado = carryTotal(game);
   return broadcast(
     game,
-    (p) => M.revealed(cur, winnerNames, topInfo, p),
+    (p) => M.revealed(cur, winnerNames, topInfo, acumulado, p),
     msg.from,
-    (sent, failed) => adminPrefix(game, msg.from, () => M.revealed(cur, winnerNames, topInfo)) + M.adminDone('Categoria revelada.', sent, failed),
+    (sent, failed) => adminPrefix(game, msg.from, () => M.revealed(cur, winnerNames, topInfo, acumulado)) + M.adminDone('Categoria revelada.', sent, failed),
   );
 }
 
