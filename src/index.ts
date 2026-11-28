@@ -4,6 +4,7 @@ import { env } from './config';
 import { logger } from './logger';
 import { webhookRouter } from './webhook';
 import { startScheduler } from './scheduler';
+import { sapeAwardsRouter } from './sapeawards';
 
 function createApp() {
   const app = express();
@@ -22,6 +23,7 @@ function createApp() {
   );
 
   app.use('/', webhookRouter);
+  app.use('/', sapeAwardsRouter);
 
   return app;
 }
