@@ -4,6 +4,9 @@ export const TELAO_HTML = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SapeAwards ao vivo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap" rel="stylesheet">
 <style>
   :root {
     --red: #e3202d; --red-dark: #8f0d18; --red-deep: #22030a; --white: #ffffff;
@@ -15,7 +18,7 @@ export const TELAO_HTML = `<!doctype html>
     background-image: radial-gradient(circle at 18% 8%, #9b1220 0%, #4d0710 45%, var(--red-deep) 100%);
     background-size: cover; background-position: center;
     color: var(--white);
-    font-family: "Montserrat", "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-family: "Bebas Neue", Impact, "Arial Narrow", sans-serif; letter-spacing: .03em;
     overflow: hidden;
   }
   body::before {
@@ -25,18 +28,18 @@ export const TELAO_HTML = `<!doctype html>
   .screen { position: absolute; inset: 0; z-index: 1; display: none; flex-direction: column; padding: 4vh 5vw; }
   .screen.on { display: flex; }
   .sape { color: var(--red); }
-  .brand { font-weight: 900; letter-spacing: .04em; font-size: clamp(18px, 2.2vw, 34px); text-shadow: 0 3px 0 rgba(0,0,0,.45); }
+  .brand { font-weight: 400; letter-spacing: .04em; font-size: clamp(24px, 2.8vw, 44px); text-shadow: 0 3px 0 rgba(0,0,0,.45); }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 3vw; }
-  .counter { font-weight: 800; font-size: clamp(16px, 2vw, 30px); }
+  .counter { font-weight: 400; font-size: clamp(22px, 2.6vw, 40px); }
   .question {
     margin: 3vh 0 3vh; background: var(--white); color: var(--red-dark); border-radius: 18px;
-    padding: 2.6vh 3vw; text-align: center; font-weight: 900; line-height: 1.12;
-    font-size: clamp(30px, 4.6vw, 80px); box-shadow: 0 14px 0 var(--red);
+    padding: 2.6vh 3vw; text-align: center; font-weight: 400; line-height: 1.12;
+    font-size: clamp(40px, 6vw, 108px); box-shadow: 0 14px 0 var(--red);
   }
   .row { display: flex; gap: 3vw; flex: 1; min-height: 0; }
   .timer {
     flex: 0 0 auto; width: clamp(120px, 15vh, 220px); height: clamp(120px, 15vh, 220px); border-radius: 50%;
-    display: grid; place-items: center; font-weight: 900; font-size: clamp(44px, 7vh, 96px);
+    display: grid; place-items: center; font-weight: 400; font-size: clamp(56px, 9vh, 124px);
     background: conic-gradient(var(--red) var(--p, 100%), rgba(255,255,255,.2) 0);
     position: relative;
   }
@@ -44,27 +47,31 @@ export const TELAO_HTML = `<!doctype html>
   .timer span { position: relative; z-index: 1; }
   .timer.hurry span { color: #ff8a93; animation: pulse .5s ease-in-out infinite alternate; }
   .side { display: flex; flex-direction: column; align-items: center; gap: 2vh; }
-  .votes { text-align: center; font-weight: 800; font-size: clamp(18px, 2.4vh, 34px); }
-  .votes strong { display: block; font-size: clamp(40px, 7vh, 96px); line-height: 1; }
+  .votes { text-align: center; font-weight: 400; font-size: clamp(24px, 3.2vh, 44px); }
+  .votes strong { display: block; font-size: clamp(52px, 9vh, 124px); line-height: 1; }
   .bars { flex: 1; display: flex; flex-direction: column; gap: 1.2vh; justify-content: flex-start; min-width: 0; }
   .bar { position: relative; height: clamp(34px, 6.4vh, 76px); border-radius: 12px; background: rgba(255,255,255,.14); overflow: hidden; }
   .fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 12px; background: var(--red); transition: width .7s cubic-bezier(.2,.9,.3,1.2); }
   .bar.lead .fill { background: var(--white); }
-  .label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 1.6vw; font-weight: 800; font-size: clamp(18px, 3vh, 40px); text-shadow: 0 2px 0 rgba(0,0,0,.3); }
+  .label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 1.6vw; font-weight: 400; font-size: clamp(24px, 4vh, 54px); text-shadow: 0 2px 0 rgba(0,0,0,.3); }
   .bar.lead .label { color: var(--red-dark); text-shadow: none; }
-  .empty { margin: auto; text-align: center; font-weight: 800; font-size: clamp(24px, 4vh, 54px); }
-  .hint { text-align: center; font-weight: 700; font-size: clamp(16px, 2.4vh, 32px); margin-top: 2vh; text-shadow: 0 2px 0 rgba(0,0,0,.45); }
+  .avatar { position: absolute; left: 0; top: 0; height: 100%; aspect-ratio: 1; object-fit: cover; z-index: 1; border-radius: 12px 0 0 12px; }
+  .bar.has-face .label { padding-left: calc(clamp(34px, 6.4vh, 76px) + 1.2vw); }
+  .faces { display: flex; justify-content: center; gap: 3vw; margin-bottom: 2.4vh; }
+  .faces img { width: clamp(140px, 26vh, 320px); height: clamp(140px, 26vh, 320px); border-radius: 50%; object-fit: cover; border: 8px solid var(--white); box-shadow: 0 0 0 8px var(--red), 0 20px 40px rgba(0,0,0,.55); animation: pop .8s cubic-bezier(.2,1.6,.4,1) both; }
+  .empty { margin: auto; text-align: center; font-weight: 400; font-size: clamp(30px, 5vh, 68px); }
+  .hint { text-align: center; font-weight: 400; font-size: clamp(22px, 3.2vh, 42px); margin-top: 2vh; text-shadow: 0 2px 0 rgba(0,0,0,.45); }
   .banner {
-    align-self: center; text-align: center; background: var(--red); color: var(--white); font-weight: 900;
-    letter-spacing: .06em; border-radius: 14px; padding: 1.6vh 3vw; font-size: clamp(20px, 3.4vh, 46px);
+    align-self: center; text-align: center; background: var(--red); color: var(--white); font-weight: 400;
+    letter-spacing: .06em; border-radius: 14px; padding: 1.6vh 3vw; font-size: clamp(28px, 4.6vh, 62px);
     box-shadow: 0 10px 0 var(--red-dark);
   }
   .center { margin: auto; text-align: center; }
-  .big { font-weight: 900; font-size: clamp(56px, 10vw, 190px); line-height: 1; text-shadow: 0 10px 0 rgba(0,0,0,.4); }
-  .sub { font-weight: 800; font-size: clamp(22px, 3.6vh, 52px); margin-top: 2vh; text-shadow: 0 3px 0 rgba(0,0,0,.45); }
-  .winner { font-weight: 900; font-size: clamp(56px, 9vw, 170px); line-height: 1.05; color: var(--white); text-shadow: 0 0 40px rgba(227,32,45,.9), 0 10px 0 var(--red-dark); animation: pop .8s cubic-bezier(.2,1.6,.4,1) both; }
-  .tag { display: inline-block; background: var(--red); color: var(--white); font-weight: 900; border-radius: 999px; padding: 1vh 2.4vw; font-size: clamp(18px, 3vh, 40px); margin-bottom: 3vh; }
-  .podium { margin-top: 5vh; display: flex; flex-direction: column; gap: 1.4vh; align-items: center; font-weight: 800; font-size: clamp(22px, 3.8vh, 52px); text-shadow: 0 3px 0 rgba(0,0,0,.45); }
+  .big { font-weight: 400; font-size: clamp(80px, 14vw, 260px); line-height: 1; text-shadow: 0 10px 0 rgba(0,0,0,.4); }
+  .sub { font-weight: 400; font-size: clamp(30px, 4.8vh, 68px); margin-top: 2vh; text-shadow: 0 3px 0 rgba(0,0,0,.45); }
+  .winner { font-weight: 400; font-size: clamp(80px, 13vw, 240px); line-height: 1.05; color: var(--white); text-shadow: 0 0 40px rgba(227,32,45,.9), 0 10px 0 var(--red-dark); animation: pop .8s cubic-bezier(.2,1.6,.4,1) both; }
+  .tag { display: inline-block; background: var(--red); color: var(--white); font-weight: 400; border-radius: 999px; padding: 1vh 2.4vw; font-size: clamp(24px, 4vh, 54px); margin-bottom: 3vh; }
+  .podium { margin-top: 5vh; display: flex; flex-direction: column; gap: 1.4vh; align-items: center; font-weight: 400; font-size: clamp(30px, 5vh, 68px); text-shadow: 0 3px 0 rgba(0,0,0,.45); }
   .confetti { position: fixed; z-index: 2; top: -4vh; width: 1.1vw; height: 1.8vw; border-radius: 3px; opacity: .95; animation: fall linear forwards; pointer-events: none; }
   @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
   @keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
@@ -99,6 +106,7 @@ export const TELAO_HTML = `<!doctype html>
   <div class="top"><div class="brand"><span class="sape">Sape</span>Awards ao vivo</div><div class="counter" id="contador2"></div></div>
   <div class="center">
     <div class="tag" id="categoria"></div>
+    <div class="faces" id="rostos"></div>
     <div class="winner" id="vencedor"></div>
     <div class="sub" id="placar"></div>
   </div>
@@ -121,6 +129,30 @@ export const TELAO_HTML = `<!doctype html>
   function text(id, value) {
     var el = document.getElementById(id);
     if (el.textContent !== value) el.textContent = value;
+  }
+
+  function faceUrl(id) {
+    return '/sapeawards/telao/rosto/' + encodeURIComponent(id) + '?t=' + encodeURIComponent(token);
+  }
+
+  function hasFace(id) {
+    return !!(state && state.rostos && state.rostos.indexOf(id) >= 0);
+  }
+
+  function renderFaces(ids) {
+    var box = document.getElementById('rostos');
+    var withFace = (ids || []).filter(hasFace);
+    var key = withFace.join('|');
+    if (box.dataset.v === key) return;
+    box.dataset.v = key;
+    box.innerHTML = '';
+    withFace.forEach(function (id) {
+      var img = document.createElement('img');
+      img.src = faceUrl(id);
+      img.alt = '';
+      img.onerror = function () { img.remove(); };
+      box.appendChild(img);
+    });
   }
 
   function renderBars(containerId, bars) {
@@ -146,11 +178,20 @@ export const TELAO_HTML = `<!doctype html>
         row.appendChild(fill);
         row.appendChild(label);
         name.textContent = b.nome;
+        if (b.id && hasFace(b.id)) {
+          var face = document.createElement('img');
+          face.className = 'avatar';
+          face.alt = '';
+          face.src = faceUrl(b.id);
+          face.onerror = function () { face.remove(); row.classList.remove('has-face'); };
+          row.appendChild(face);
+          row.classList.add('has-face');
+        }
       }
       box.appendChild(row);
       row.classList.toggle('lead', i === 0);
       row.children[0].style.width = Math.max(6, Math.round((b.votos / max) * 100)) + '%';
-      row.children[1].children[1].textContent = String(b.votos);
+      row.querySelector('.label').children[1].textContent = String(b.votos);
     });
     Array.prototype.slice.call(box.children).forEach(function (el) {
       if (!keep[el.id]) box.removeChild(el);
@@ -196,6 +237,7 @@ export const TELAO_HTML = `<!doctype html>
       show('resultado');
       text('contador2', counter);
       text('categoria', state.categoria);
+      renderFaces(state.vencedoresIds);
       if (state.vencedores.length) {
         text('vencedor', joinNames(state.vencedores));
         text('placar', (state.vencedores.length > 1 ? 'Empate com ' : '') + state.votosVencedor + (state.votosVencedor === 1 ? ' voto' : ' votos'));

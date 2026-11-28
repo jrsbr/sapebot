@@ -35,6 +35,7 @@ import { appendSaEvents, loadLiveCategories, loadSaEvents, loadSecretRows } from
 import { castVote, closePoll, livePoll, liveSeconds, tally, type LivePoll } from './live';
 import { TELAO_HTML } from './telao-page';
 import { TELAO_FUNDO_JPG } from './telao-fundo';
+import { TELAO_ROSTOS } from './telao-rostos';
 import * as M from './messages';
 
 const PEOPLE_TTL_MS = 5 * 60_000;
@@ -246,7 +247,7 @@ async function player(msg: IncomingMessage, text: string, norm: string, first: s
   if (me && norm === 'saldo') return reply(msg.from, M.balance(me, currentRound(game), currentBetName(game, me, people)));
 
   const bet = parseBetText(text);
-  if (poll && !bet) return vote(msg, text, people, poll, Boolean(resident), Boolean(me));
+  if (poll && !bet) return me ? vote(msg, text, people, poll, Boolean(resident)) : null;
   if (bet && me && game.status === 'on') {
     const plan = await placeBet(msg, bet, st, people, me, Boolean(resident));
     if (plan) return plan;
@@ -254,9 +255,8 @@ async function player(msg: IncomingMessage, text: string, norm: string, first: s
   return resident ? null : reply(msg.from, poll ? M.liveHelp() : M.playerHelp());
 }
 
-function vote(msg: IncomingMessage, text: string, people: Person[], poll: LivePoll, resident: boolean, joined: boolean): Plan | null {
+function vote(msg: IncomingMessage, text: string, people: Person[], poll: LivePoll, resident: boolean): Plan | null {
   const res = resolveNominee(people, text);
-  if (resident && !joined && res.kind !== 'exact') return null;
   if (res.kind === 'none') return resident ? null : reply(msg.from, M.liveNotFound(cleanName(text)));
   if (res.kind === 'ambiguous') return reply(msg.from, M.liveAmbiguous(res.candidates.map((c) => c.nome)));
   const r = castVote(poll, brPhoneKey(msg.from), res.person.person_id, Date.now());
@@ -578,7 +578,7 @@ async function telaoState(): Promise<Record<string, unknown>> {
     ? standings(state.game).filter((r) => r.pos <= 3).map((r) => ({ medalha: M.MEDALS[r.pos - 1], nome: r.player.nome, total: r.total }))
     : [];
   const last = live.polls[live.polls.length - 1];
-  if (!last) return { fase: 'espera', podio };
+  if (!last) return { fase: 'espera', podio, rostos: Object.keys(TELAO_ROSTOS) };
   const rows = tally(last);
   const base = {
     n: last.n,
@@ -587,11 +587,12 @@ async function telaoState(): Promise<Record<string, unknown>> {
     votos: last.votes.size,
     barras: rows.map((r) => ({ id: r.personId, nome: nameOf(r.personId), votos: r.votos })),
     podio,
+    rostos: Object.keys(TELAO_ROSTOS),
   };
   if (last.status === 'aberta') {
     return { ...base, fase: 'aberta', restanteMs: Math.max(0, last.endsAt - Date.now()), duracaoMs: last.endsAt - last.startedAt };
   }
-  return { ...base, fase: 'resultado', vencedores: last.vencedores.map(nameOf), votosVencedor: rows[0]?.votos ?? 0 };
+  return { ...base, fase: 'resultado', vencedores: last.vencedores.map(nameOf), vencedoresIds: last.vencedores, votosVencedor: rows[0]?.votos ?? 0 };
 }
 
 export const sapeAwardsRouter = Router();
@@ -606,6 +607,13 @@ const TELAO_FUNDO = Buffer.from(TELAO_FUNDO_JPG, 'base64');
 sapeAwardsRouter.get('/sapeawards/telao/fundo.jpg', (req, res) => {
   if (!sapeAwardsEnabled() || !validToken(req.query.t)) return res.sendStatus(404);
   res.set('Cache-Control', 'private, max-age=3600').type('jpg').send(TELAO_FUNDO);
+});
+
+sapeAwardsRouter.get('/sapeawards/telao/rosto/:id', (req, res) => {
+  if (!sapeAwardsEnabled() || !validToken(req.query.t)) return res.sendStatus(404);
+  const id = req.params.id;
+  if (!Object.hasOwn(TELAO_ROSTOS, id)) return res.sendStatus(404);
+  res.set('Cache-Control', 'private, max-age=3600').type('jpg').send(Buffer.from(TELAO_ROSTOS[id], 'base64'));
 });
 
 sapeAwardsRouter.get('/sapeawards/telao/estado', async (req, res) => {

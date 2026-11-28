@@ -1,4 +1,4 @@
-export const LIVE_DEFAULT_SECONDS = 30;
+export const LIVE_DEFAULT_SECONDS = 60;
 export const LIVE_MIN_SECONDS = 10;
 export const LIVE_MAX_SECONDS = 300;
 
