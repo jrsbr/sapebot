@@ -159,7 +159,7 @@ export function adminUsage(): string {
     'sa leaderboard: manda o ranking a todos',
     'sa end: encerra e manda o resultado final',
     'sa status: estado do jogo e da planilha',
-    'sa votar [segundos]: abre a próxima votação ao vivo (padrão 30s)',
+    'sa votar [segundos]: abre a próxima votação ao vivo (padrão 60s)',
     'sa votar fechar: encerra a votação ao vivo agora',
     'sa votar reiniciar: volta para a 1ª categoria da votação',
     'sa telao: link do telão',
