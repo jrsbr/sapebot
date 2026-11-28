@@ -15,10 +15,14 @@ function debtSuffix(p: SaPlayer): string {
 
 const HOW_TO_BET = 'Aposte mandando *nome valor* (ex.: *ana 30*) ou *nome tudo*.';
 
+function q(categoria: string): string {
+  return `"${categoria}"`;
+}
+
 export function joined(nome: string, saldo: number, outsider: boolean, round: SaRound | undefined): string {
   const lines = [`Você entrou no *SapeAwards*, ${nome}! Saldo: *${saldo}* SapeMoedas.`];
   if (outsider) lines.push('Para trocar seu nome no jogo, mande *entrar SeuNome*.');
-  if (round && round.status === 'aberta') lines.push(`Categoria aberta agora: *${round.categoria}*. ${HOW_TO_BET}`);
+  if (round && round.status === 'aberta') lines.push(`Categoria aberta agora: *${q(round.categoria)}*. ${HOW_TO_BET}`);
   else lines.push(`Quando uma categoria abrir, ${HOW_TO_BET.charAt(0).toLowerCase()}${HOW_TO_BET.slice(1)}`);
   lines.push('Mande *saldo* para ver seu saldo.');
   return lines.join('\n');
@@ -41,7 +45,7 @@ export function playerHelp(): string {
 }
 
 export function roundOpened(round: SaRound, total: number, p: SaPlayer, acumulado: number): string {
-  const lines = [`*Categoria ${round.n}/${total}: ${round.categoria}*`, `Apostas abertas! ${HOW_TO_BET}`];
+  const lines = [`*Categoria ${round.n}/${total}: ${q(round.categoria)}*`, `Apostas abertas! ${HOW_TO_BET}`];
   if (acumulado > 0) lines.push(`Pote acumulado: *${acumulado}* SapeMoedas.`);
   lines.push(`Seu saldo: *${p.saldo}*.`);
   if (round.emprestimos.includes(p.key)) {
@@ -82,7 +86,7 @@ export function balance(p: SaPlayer, round: SaRound | undefined, betNome: string
   const lines = [`Saldo: *${p.saldo}* SapeMoedas.`];
   const bet = round ? round.bets.get(p.key) : undefined;
   if (round && bet && (round.status === 'aberta' || round.status === 'fechada')) {
-    lines.push(`Aposta em *${round.categoria}*: ${bet.valor} em ${betNome ?? '?'}.`);
+    lines.push(`Aposta em *${q(round.categoria)}*: ${bet.valor} em ${betNome ?? '?'}.`);
   }
   if (p.divida > 0) lines.push(`Dívida: ${p.divida}.`);
   return lines.join('\n');
@@ -90,7 +94,7 @@ export function balance(p: SaPlayer, round: SaRound | undefined, betNome: string
 
 export function roundClosed(round: SaRound, pote: number, acumulado: number): string {
   const extra = acumulado > 0 ? ` (com ${acumulado} acumuladas)` : '';
-  return `*Apostas encerradas*: ${round.categoria}. Pote: *${pote}* SapeMoedas${extra}.`;
+  return `*Apostas encerradas* em ${q(round.categoria)}. Pote: *${pote}* SapeMoedas${extra}.`;
 }
 
 export function revealed(
@@ -101,7 +105,7 @@ export function revealed(
   p?: SaPlayer,
 ): string {
   const lines = [
-    `*${round.categoria}*`,
+    `*Categoria: ${q(round.categoria)}*`,
     `${winnerNames.length > 1 ? 'Vencedores' : 'Vencedor'}: *${joinNames(winnerNames)}*`,
   ];
   if (round.devolvida) lines.push(round.bets.size === 0 ? 'Ninguém apostou: acumulado devolvido.' : 'Ninguém acertou: apostas e acumulado devolvidos.');
@@ -129,8 +133,8 @@ export function leaderboard(rows: SaStanding[], p: SaPlayer | undefined): string
 function statsLines(stats: SaStats, nameOf: (key: string) => string): string[] {
   const lines: string[] = [];
   if (stats.vidente) lines.push(`Vidente: ${joinNames(stats.vidente.keys.map(nameOf))} (${stats.vidente.acertos} ${stats.vidente.acertos === 1 ? 'acerto' : 'acertos'})`);
-  if (stats.zebra) lines.push(`Zebra: ${nameOf(stats.zebra.key)} multiplicou ${stats.zebra.mult.toFixed(1).replace('.', ',')}x em ${stats.zebra.categoria}`);
-  if (stats.tombo) lines.push(`Maior tombo: ${nameOf(stats.tombo.key)} perdeu ${stats.tombo.valor} em ${stats.tombo.categoria}`);
+  if (stats.zebra) lines.push(`Zebra: ${nameOf(stats.zebra.key)} multiplicou ${stats.zebra.mult.toFixed(1).replace('.', ',')}x em ${q(stats.zebra.categoria)}`);
+  if (stats.tombo) lines.push(`Maior tombo: ${nameOf(stats.tombo.key)} perdeu ${stats.tombo.valor} em ${q(stats.tombo.categoria)}`);
   return lines.length ? ['', '*Destaques*', ...lines] : [];
 }
 
@@ -170,7 +174,7 @@ export function notRunning(): string {
 }
 
 export function roundPending(round: SaRound): string {
-  return `A categoria ${round.n} (${round.categoria}) ainda não foi revelada. Use *sa reveal* antes.`;
+  return `A categoria ${round.n} (${q(round.categoria)}) ainda não foi revelada. Use *sa reveal* antes.`;
 }
 
 export function noOpenRound(): string {
@@ -206,11 +210,11 @@ export function saveError(): string {
 }
 
 export function adminOpened(round: SaRound, total: number): string {
-  return `Categoria ${round.n}/${total} aberta: *${round.categoria}*.`;
+  return `Categoria ${round.n}/${total} aberta: *${q(round.categoria)}*.`;
 }
 
 export function adminClosed(round: SaRound, pote: number): string {
-  return `Apostas encerradas em *${round.categoria}*: ${round.bets.size} apostas, pote ${pote}.`;
+  return `Apostas encerradas em *${q(round.categoria)}*: ${round.bets.size} apostas, pote ${pote}.`;
 }
 
 export function adminDone(action: string, sent: number, failed: string[]): string {
