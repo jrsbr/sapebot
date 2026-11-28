@@ -11,6 +11,7 @@ import type { IncomingMessage, Person } from '../types';
 import {
   SA_DEFAULT_SALDO,
   applyEvent,
+  emptyGame,
   carryTotal,
   checkBet,
   currentRound,
@@ -62,6 +63,7 @@ interface State {
 let state: State | null = null;
 let stateFailAt = 0;
 let peopleCache: { at: number; people: Person[] } | null = null;
+let peopleLoading: Promise<Person[]> | null = null;
 let lock: Promise<unknown> = Promise.resolve();
 let delivery: Promise<unknown> = Promise.resolve();
 const seen = new Set<string>();
@@ -143,14 +145,28 @@ async function getState(force: boolean): Promise<State> {
 
 async function getPeople(): Promise<Person[]> {
   if (peopleCache && Date.now() - peopleCache.at < PEOPLE_TTL_MS) return peopleCache.people;
-  const people = await Promise.race([
-    loadPeople(),
-    sleep(PEOPLE_TIMEOUT_MS).then((): never => {
-      throw new Error('tempo esgotado ao ler Pessoas');
-    }),
-  ]);
-  peopleCache = { at: Date.now(), people };
-  return people;
+  if (!peopleLoading) {
+    peopleLoading = Promise.race([
+      loadPeople(),
+      sleep(PEOPLE_TIMEOUT_MS).then((): never => {
+        throw new Error('tempo esgotado ao ler Pessoas');
+      }),
+    ])
+      .then((people) => {
+        peopleCache = { at: Date.now(), people };
+        return people;
+      })
+      .catch((err) => {
+        if (!peopleCache) throw err;
+        logger.warn('SapeAwards: usando a última lista de Pessoas.', { error: (err as Error).message });
+        peopleCache.at = Date.now() - PEOPLE_TTL_MS + 30_000;
+        return peopleCache.people;
+      })
+      .finally(() => {
+        peopleLoading = null;
+      });
+  }
+  return peopleLoading;
 }
 
 async function readSheet(): Promise<SaSheet | null> {
@@ -229,7 +245,7 @@ async function player(msg: IncomingMessage, text: string, norm: string, first: s
   if (me && norm === 'saldo') return reply(msg.from, M.balance(me, currentRound(game), currentBetName(game, me, people)));
 
   const bet = parseBetText(text);
-  if (poll && !bet) return vote(msg, text, people, poll, Boolean(resident));
+  if (poll && !bet) return vote(msg, text, people, poll, Boolean(resident), Boolean(me));
   if (bet && me && game.status === 'on') {
     const plan = await placeBet(msg, bet, st, people, me, Boolean(resident));
     if (plan) return plan;
@@ -237,8 +253,9 @@ async function player(msg: IncomingMessage, text: string, norm: string, first: s
   return resident ? null : reply(msg.from, poll ? M.liveHelp() : M.playerHelp());
 }
 
-function vote(msg: IncomingMessage, text: string, people: Person[], poll: LivePoll, resident: boolean): Plan | null {
+function vote(msg: IncomingMessage, text: string, people: Person[], poll: LivePoll, resident: boolean, joined: boolean): Plan | null {
   const res = resolveNominee(people, text);
+  if (resident && !joined && res.kind !== 'exact') return null;
   if (res.kind === 'none') return resident ? null : reply(msg.from, M.liveNotFound(cleanName(text)));
   if (res.kind === 'ambiguous') return reply(msg.from, M.liveAmbiguous(res.candidates.map((c) => c.nome)));
   const r = castVote(poll, brPhoneKey(msg.from), res.person.person_id, Date.now());
@@ -526,8 +543,8 @@ async function autoClose(n: number): Promise<void> {
     const plan = await serialize(async () => {
       const poll = openPoll();
       if (!poll || poll.n !== n) return null;
-      const st = await getState(true);
-      return liveResultPlan(poll, live.openedBy, st.game);
+      const st = state ?? (await getState(true).catch(() => null));
+      return liveResultPlan(poll, live.openedBy, st?.game ?? emptyGame());
     });
     if (plan) await deliver(plan);
   } catch (err) {
@@ -567,7 +584,7 @@ async function telaoState(): Promise<Record<string, unknown>> {
     total: live.total,
     categoria: last.categoria,
     votos: last.votes.size,
-    barras: rows.map((r) => ({ nome: nameOf(r.personId), votos: r.votos })),
+    barras: rows.map((r) => ({ id: r.personId, nome: nameOf(r.personId), votos: r.votos })),
     podio,
   };
   if (last.status === 'aberta') {

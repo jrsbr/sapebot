@@ -117,7 +117,7 @@ export const TELAO_HTML = `<!doctype html>
     var max = bars.reduce(function (m, b) { return Math.max(m, b.votos); }, 0) || 1;
     var keep = {};
     bars.forEach(function (b, i) {
-      var key = 'bar-' + containerId + '-' + b.nome;
+      var key = 'bar-' + containerId + '-' + (b.id || b.nome);
       keep[key] = true;
       var row = document.getElementById(key);
       if (!row) {
