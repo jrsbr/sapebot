@@ -69,6 +69,7 @@ export const TELAO_HTML = `<!doctype html>
   .center { margin: auto; text-align: center; }
   .big { font-weight: 400; font-size: clamp(80px, 14vw, 260px); line-height: 1; text-shadow: 0 10px 0 rgba(0,0,0,.4); }
   .sub { font-weight: 400; font-size: clamp(30px, 4.8vh, 68px); margin-top: 2vh; text-shadow: 0 3px 0 rgba(0,0,0,.45); }
+  .winner.multi { font-size: clamp(56px, 7vw, 150px); }
   .winner { font-weight: 400; font-size: clamp(80px, 13vw, 240px); line-height: 1.05; color: var(--white); text-shadow: 0 0 40px rgba(227,32,45,.9), 0 10px 0 var(--red-dark); animation: pop .8s cubic-bezier(.2,1.6,.4,1) both; }
   .tag { display: inline-block; background: var(--red); color: var(--white); font-weight: 400; border-radius: 999px; padding: 1vh 2.4vw; font-size: clamp(24px, 4vh, 54px); margin-bottom: 3vh; }
   .podium { margin-top: 5vh; display: flex; flex-direction: column; gap: 1.4vh; align-items: center; font-weight: 400; font-size: clamp(30px, 5vh, 68px); text-shadow: 0 3px 0 rgba(0,0,0,.45); }
@@ -240,6 +241,7 @@ export const TELAO_HTML = `<!doctype html>
       renderFaces(state.vencedoresIds);
       if (state.vencedores.length) {
         text('vencedor', joinNames(state.vencedores));
+        document.getElementById('vencedor').classList.toggle('multi', state.vencedores.length > 1);
         text('placar', (state.vencedores.length > 1 ? 'Empate com ' : '') + state.votosVencedor + (state.votosVencedor === 1 ? ' voto' : ' votos'));
       } else {
         text('vencedor', 'Ninguém votou');
