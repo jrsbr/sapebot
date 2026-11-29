@@ -118,6 +118,7 @@ export function revealed(
   top: { names: string[]; amount: number } | null,
   acumulado: number,
   p?: SaPlayer,
+  fact?: string | null,
 ): string {
   const lines = [
     `*Categoria: ${q(round.categoria)}*`,
@@ -128,6 +129,7 @@ export function revealed(
   else if (round.acumulou > 0) lines.push(`Ninguém acertou: o pote acumula. Acumulado para a próxima: *${acumulado}*.`);
   else if (top) lines.push(`Maior ganhador: ${joinNames(top.names)} (levou ${top.amount})`);
   if (p) lines.push(`Seu saldo: *${p.saldo}*`);
+  if (fact) lines.push('', fact);
   return lines.join('\n');
 }
 
