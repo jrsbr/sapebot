@@ -55,10 +55,10 @@ export const TELAO_HTML = `<!doctype html>
   .bar.lead .fill { background: var(--white); }
   .label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 1.6vw; font-weight: 400; font-size: clamp(24px, 4vh, 54px); text-shadow: 0 2px 0 rgba(0,0,0,.3); }
   .bar.lead .label { color: var(--red-dark); text-shadow: none; }
-  .avatar { position: absolute; left: 0; top: 0; height: 100%; aspect-ratio: 1; object-fit: cover; z-index: 1; border-radius: 12px 0 0 12px; }
+  .avatar { position: absolute; left: 0; top: 0; height: 100%; aspect-ratio: 1; object-fit: contain; background: rgba(0,0,0,.45); z-index: 1; border-radius: 12px 0 0 12px; }
   .bar.has-face .label { padding-left: calc(clamp(34px, 6.4vh, 76px) + 1.2vw); }
   .faces { display: flex; justify-content: center; gap: 3vw; margin-bottom: 2.4vh; }
-  .faces img { width: clamp(140px, 26vh, 320px); height: clamp(140px, 26vh, 320px); border-radius: 50%; object-fit: cover; border: 8px solid var(--white); box-shadow: 0 0 0 8px var(--red), 0 20px 40px rgba(0,0,0,.55); animation: pop .8s cubic-bezier(.2,1.6,.4,1) both; }
+  .faces img { width: auto; height: clamp(160px, 30vh, 380px); border-radius: 24px; border: 8px solid var(--white); box-shadow: 0 0 0 8px var(--red), 0 20px 40px rgba(0,0,0,.55); animation: pop .8s cubic-bezier(.2,1.6,.4,1) both; }
   .empty { margin: auto; text-align: center; font-weight: 400; font-size: clamp(30px, 5vh, 68px); }
   .hint { text-align: center; font-weight: 400; font-size: clamp(22px, 3.2vh, 42px); margin-top: 2vh; text-shadow: 0 2px 0 rgba(0,0,0,.45); }
   .banner {
@@ -69,6 +69,7 @@ export const TELAO_HTML = `<!doctype html>
   .center { margin: auto; text-align: center; }
   .big { font-weight: 400; font-size: clamp(80px, 14vw, 260px); line-height: 1; text-shadow: 0 10px 0 rgba(0,0,0,.4); }
   .sub { font-weight: 400; font-size: clamp(30px, 4.8vh, 68px); margin-top: 2vh; text-shadow: 0 3px 0 rgba(0,0,0,.45); }
+  .winner.multi { font-size: clamp(56px, 7vw, 150px); }
   .winner { font-weight: 400; font-size: clamp(80px, 13vw, 240px); line-height: 1.05; color: var(--white); text-shadow: 0 0 40px rgba(227,32,45,.9), 0 10px 0 var(--red-dark); animation: pop .8s cubic-bezier(.2,1.6,.4,1) both; }
   .tag { display: inline-block; background: var(--red); color: var(--white); font-weight: 400; border-radius: 999px; padding: 1vh 2.4vw; font-size: clamp(24px, 4vh, 54px); margin-bottom: 3vh; }
   .podium { margin-top: 5vh; display: flex; flex-direction: column; gap: 1.4vh; align-items: center; font-weight: 400; font-size: clamp(30px, 5vh, 68px); text-shadow: 0 3px 0 rgba(0,0,0,.45); }
@@ -240,6 +241,7 @@ export const TELAO_HTML = `<!doctype html>
       renderFaces(state.vencedoresIds);
       if (state.vencedores.length) {
         text('vencedor', joinNames(state.vencedores));
+        document.getElementById('vencedor').classList.toggle('multi', state.vencedores.length > 1);
         text('placar', (state.vencedores.length > 1 ? 'Empate com ' : '') + state.votosVencedor + (state.votosVencedor === 1 ? ' voto' : ' votos'));
       } else {
         text('vencedor', 'Ninguém votou');
