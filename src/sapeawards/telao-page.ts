@@ -49,8 +49,9 @@ export const TELAO_HTML = `<!doctype html>
   .votes { text-align: center; font-weight: 400; font-size: clamp(30px, 5vh, 64px); text-shadow: 0 3px 0 rgba(0,0,0,.45); }
   .votes strong { display: block; font-size: clamp(90px, 18vh, 240px); line-height: 1; }
   .faces { display: flex; justify-content: center; gap: 3vw; margin-bottom: 2.4vh; }
-  .faces img { width: auto; height: clamp(160px, 30vh, 380px); border-radius: 24px; border: 8px solid var(--white); box-shadow: 0 0 0 8px var(--red), 0 20px 40px rgba(0,0,0,.55); animation: pop .8s cubic-bezier(.2,1.6,.4,1) both; }
-  .roleta { width: clamp(220px, 42vh, 500px); height: clamp(220px, 42vh, 500px); margin: 0 auto 3vh; border-radius: 24px; overflow: hidden; background: rgba(0,0,0,.45); border: 8px solid var(--white); box-shadow: 0 0 0 8px var(--red), 0 20px 40px rgba(0,0,0,.55); animation: shake .16s ease-in-out infinite alternate; }
+  .faces img { width: auto; height: clamp(220px, 52vh, 820px); border-radius: 24px; border: 8px solid var(--white); box-shadow: 0 0 0 8px var(--red), 0 20px 40px rgba(0,0,0,.55); animation: pop .8s cubic-bezier(.2,1.6,.4,1) both; }
+  .faces.many img { height: clamp(160px, 34vh, 540px); }
+  .roleta { width: clamp(240px, 52vh, 820px); height: clamp(240px, 52vh, 820px); margin: 0 auto 2.4vh; border-radius: 24px; overflow: hidden; background: rgba(0,0,0,.45); border: 8px solid var(--white); box-shadow: 0 0 0 8px var(--red), 0 20px 40px rgba(0,0,0,.55); animation: shake .16s ease-in-out infinite alternate; }
   .roleta img { width: 100%; height: 100%; object-fit: contain; display: block; }
   .drum { animation: pulse .45s ease-in-out infinite alternate; }
   .flash { position: fixed; inset: 0; z-index: 3; background: var(--white); pointer-events: none; animation: flash .8s ease-out forwards; }
@@ -63,9 +64,9 @@ export const TELAO_HTML = `<!doctype html>
   .center { margin: auto; text-align: center; }
   .big { font-weight: 400; font-size: clamp(80px, 14vw, 260px); line-height: 1; text-shadow: 0 10px 0 rgba(0,0,0,.4); }
   .sub { font-weight: 400; font-size: clamp(30px, 4.8vh, 68px); margin-top: 2vh; text-shadow: 0 3px 0 rgba(0,0,0,.45); }
-  .winner.multi { font-size: clamp(56px, 7vw, 150px); }
-  .winner { font-weight: 400; font-size: clamp(80px, 13vw, 240px); line-height: 1.05; color: var(--white); text-shadow: 0 0 40px rgba(227,32,45,.9), 0 10px 0 var(--red-dark); animation: pop .8s cubic-bezier(.2,1.6,.4,1) both; }
-  .tag { display: inline-block; background: var(--red); color: var(--white); font-weight: 400; border-radius: 999px; padding: 1vh 2.4vw; font-size: clamp(24px, 4vh, 54px); margin-bottom: 3vh; }
+  .winner.multi { font-size: clamp(52px, 6vw, 130px); }
+  .winner { font-weight: 400; font-size: clamp(64px, 8.5vw, 170px); line-height: 1.05; color: var(--white); text-shadow: 0 0 40px rgba(227,32,45,.9), 0 10px 0 var(--red-dark); animation: pop .8s cubic-bezier(.2,1.6,.4,1) both; }
+  .tag { display: inline-block; background: var(--red); color: var(--white); font-weight: 400; border-radius: 999px; padding: 1vh 2.4vw; font-size: clamp(24px, 4vh, 54px); margin-bottom: 2vh; }
   .podium { margin-top: 5vh; display: flex; flex-direction: column; gap: 1.4vh; align-items: center; font-weight: 400; font-size: clamp(30px, 5vh, 68px); text-shadow: 0 3px 0 rgba(0,0,0,.45); }
   .confetti { position: fixed; z-index: 2; top: -4vh; width: 1.1vw; height: 1.8vw; border-radius: 3px; opacity: .95; animation: fall linear forwards; pointer-events: none; }
   @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
@@ -149,6 +150,7 @@ export const TELAO_HTML = `<!doctype html>
     if (box.dataset.v === key) return;
     box.dataset.v = key;
     box.innerHTML = '';
+    box.classList.toggle('many', withFace.length > 2);
     withFace.forEach(function (id) {
       var img = document.createElement('img');
       img.src = faceUrl(id);
