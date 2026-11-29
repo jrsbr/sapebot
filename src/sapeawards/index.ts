@@ -32,7 +32,7 @@ import {
   type SaTipo,
 } from './game';
 import { appendSaEvents, loadLiveCategories, loadSaEvents, loadSecretRows } from './store';
-import { castVote, closePoll, livePoll, liveSeconds, tally, type LivePoll } from './live';
+import { castVote, closePoll, livePoll, liveSeconds, tally, LIVE_REVEAL_MS, type LivePoll } from './live';
 import { TELAO_HTML } from './telao-page';
 import { TELAO_FUNDO_JPG } from './telao-fundo';
 import { TELAO_ROSTOS } from './telao-rostos';
@@ -524,7 +524,11 @@ async function liveResultPlan(poll: LivePoll, adminTo: string, game: SaGame): Pr
   const names = poll.vencedores.map((id) => people.find((p) => p.person_id === id)?.nome ?? id);
   const votos = tally(poll)[0]?.votos ?? 0;
   const body = M.liveResult(poll, names, votos);
-  return broadcast(game, () => body, adminTo, (sent, failed) => adminPrefix(game, adminTo, () => body) + M.adminDone('Votação encerrada.', sent, failed));
+  const plan = broadcast(game, () => body, adminTo, (sent, failed) => adminPrefix(game, adminTo, () => body) + M.adminDone('Votação encerrada.', sent, failed));
+  setTimeout(() => {
+    deliver(plan).catch((err) => logger.error('SapeAwards: falha ao enviar o resultado da votação.', { error: (err as Error).message }));
+  }, LIVE_REVEAL_MS);
+  return { msgs: [] };
 }
 
 function adminLiveReset(adminTo: string): Plan {
@@ -572,27 +576,19 @@ function validToken(t: unknown): boolean {
 }
 
 async function telaoState(): Promise<Record<string, unknown>> {
-  const people = await getPeople().catch(() => peopleCache?.people ?? []);
-  const nameOf = (id: string) => people.find((p) => p.person_id === id)?.nome ?? id;
   const podio = state && state.game.status !== 'off'
     ? standings(state.game).filter((r) => r.pos <= 3).map((r) => ({ medalha: M.MEDALS[r.pos - 1], nome: r.player.nome, total: r.total }))
     : [];
   const last = live.polls[live.polls.length - 1];
-  if (!last) return { fase: 'espera', podio, rostos: Object.keys(TELAO_ROSTOS) };
-  const rows = tally(last);
-  const base = {
-    n: last.n,
-    total: live.total,
-    categoria: last.categoria,
-    votos: last.votes.size,
-    barras: rows.map((r) => ({ id: r.personId, nome: nameOf(r.personId), votos: r.votos })),
-    podio,
-    rostos: Object.keys(TELAO_ROSTOS),
-  };
+  const rostos = Object.keys(TELAO_ROSTOS);
+  if (!last) return { fase: 'espera', podio, rostos };
+  const base = { n: last.n, total: live.total, categoria: last.categoria, votos: last.votes.size, podio, rostos };
   if (last.status === 'aberta') {
     return { ...base, fase: 'aberta', restanteMs: Math.max(0, last.endsAt - Date.now()), duracaoMs: last.endsAt - last.startedAt };
   }
-  return { ...base, fase: 'resultado', vencedores: last.vencedores.map(nameOf), vencedoresIds: last.vencedores, votosVencedor: rows[0]?.votos ?? 0 };
+  const people = await getPeople().catch(() => peopleCache?.people ?? []);
+  const nameOf = (id: string) => people.find((p) => p.person_id === id)?.nome ?? id;
+  return { ...base, fase: 'resultado', vencedores: last.vencedores.map(nameOf), vencedoresIds: last.vencedores, votosVencedor: tally(last)[0]?.votos ?? 0 };
 }
 
 export const sapeAwardsRouter = Router();

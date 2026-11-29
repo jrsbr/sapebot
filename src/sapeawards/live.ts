@@ -1,6 +1,7 @@
 export const LIVE_DEFAULT_SECONDS = 60;
 export const LIVE_MIN_SECONDS = 10;
 export const LIVE_MAX_SECONDS = 300;
+export const LIVE_REVEAL_MS = 6000;
 
 export interface LivePoll {
   n: number;
