@@ -35,6 +35,7 @@ import {
   type SaTipo,
 } from './game';
 import { appendSaEvents, loadLiveCategories, loadSaEvents, loadSecretRows } from './store';
+import { funFact } from './facts';
 import { castVote, closePoll, livePoll, liveSeconds, tally, LIVE_REVEAL_MS, type LivePoll } from './live';
 import { TELAO_HTML } from './telao-page';
 import { TELAO_FUNDO_JPG } from './telao-fundo';
@@ -446,11 +447,17 @@ async function adminReveal(msg: IncomingMessage, st: State): Promise<Plan> {
   const top = topEarners(cur);
   const topInfo = top ? { names: top.keys.map((k) => game.players.get(k)?.nome ?? '?'), amount: top.amount } : null;
   const acumulado = carryTotal(game);
+  let fact: string | null = null;
+  try {
+    fact = funFact(st.events, cur.n);
+  } catch (err) {
+    logger.warn('SapeAwards: falha ao calcular o fun fact.', { error: (err as Error).message });
+  }
   return broadcast(
     game,
-    (p) => M.revealed(cur, winnerNames, topInfo, acumulado, p),
+    (p) => M.revealed(cur, winnerNames, topInfo, acumulado, p, fact),
     msg.from,
-    (sent, failed) => adminPrefix(game, msg.from, () => M.revealed(cur, winnerNames, topInfo, acumulado)) + M.adminDone('Categoria revelada.', sent, failed),
+    (sent, failed) => adminPrefix(game, msg.from, () => M.revealed(cur, winnerNames, topInfo, acumulado, undefined, fact)) + M.adminDone('Categoria revelada.', sent, failed),
   );
 }
 
