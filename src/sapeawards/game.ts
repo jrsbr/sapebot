@@ -1,6 +1,6 @@
 import { normalizeText } from '../parser';
 import { resolveRecipient, type RecipientResolution } from '../letters';
-import { brPhoneKey } from '../tasks';
+import { brPhoneKey, damerauLevenshtein } from '../tasks';
 import type { Person } from '../types';
 
 export const SA_DEFAULT_SALDO = 100;
@@ -57,6 +57,7 @@ export type SaRoundStatus = 'aberta' | 'fechada' | 'revelada' | 'cancelada';
 export interface SaRound {
   n: number;
   categoria: string;
+  opcoes: string[];
   status: SaRoundStatus;
   bets: Map<string, SaBet>;
   emprestimos: string[];
@@ -133,6 +134,7 @@ export function applyEvent(game: SaGame, e: SaEvent): void {
       game.rounds.push({
         n: e.rodada,
         categoria: e.categoria,
+        opcoes: decodeList(e.alvo),
         status: 'aberta',
         bets: new Map(),
         emprestimos,
@@ -162,7 +164,7 @@ export function applyEvent(game: SaGame, e: SaEvent): void {
     case 'reveal': {
       const r = roundAt(game, e.rodada);
       if (!r || !isPending(r)) return;
-      r.vencedores = e.alvo.split(',').map((s) => s.trim()).filter(Boolean);
+      r.vencedores = decodeList(e.alvo);
       const bets = [...r.bets.values()];
       const carry = carryTotal(game);
       const s = settle(bets, r.vencedores, carry);
@@ -289,6 +291,61 @@ export function resolveNominee(people: Person[], query: string): RecipientResolu
   return resolveRecipient(nominees(people), '', query);
 }
 
+export function encodeList(items: string[]): string {
+  return items.some((i) => i.includes(',')) ? JSON.stringify(items) : items.join(',');
+}
+
+export function decodeList(raw: string): string[] {
+  const t = (raw ?? '').trim();
+  if (t.startsWith('[')) {
+    try {
+      const v = JSON.parse(t);
+      if (Array.isArray(v)) return v.map((x) => String(x).trim()).filter(Boolean);
+    } catch {
+      return [];
+    }
+  }
+  return t.split(',').map((x) => x.trim()).filter(Boolean);
+}
+
+export type SaOptionResolution =
+  | { kind: 'exact' | 'fuzzy'; opcao: string }
+  | { kind: 'ambiguous'; candidates: string[] }
+  | { kind: 'none' };
+
+const STOPWORDS = new Set(['a', 'o', 'as', 'os', 'de', 'da', 'do', 'das', 'dos', 'e', 'em', 'na', 'no', 'nas', 'nos', 'com', 'um', 'uma', 'pra', 'para']);
+
+function words(s: string): string[] {
+  return s.split(/[^a-z0-9]+/).filter((w) => w && !STOPWORDS.has(w));
+}
+
+function pick(list: { o: string }[]): SaOptionResolution | null {
+  if (list.length === 1) return { kind: 'fuzzy', opcao: list[0].o };
+  if (list.length > 1) return { kind: 'ambiguous', candidates: list.map((x) => x.o) };
+  return null;
+}
+
+export function resolveOption(opcoes: string[], query: string): SaOptionResolution {
+  const q = normalizeText(query);
+  if (!q) return { kind: 'none' };
+  const all = opcoes.map((o) => ({ o, n: normalizeText(o) }));
+  const exact = all.filter((x) => x.n === q);
+  if (exact.length === 1) return { kind: 'exact', opcao: exact[0].o };
+  if (q.length >= 3) {
+    const contains = pick(all.filter((x) => x.n.includes(q) || q.includes(x.n)));
+    if (contains) return contains;
+  }
+  const qw = words(q);
+  const close = (a: string, b: string) => a === b || (a.length >= 4 && b.length >= 4 && damerauLevenshtein(a, b) <= (Math.min(a.length, b.length) >= 7 ? 2 : 1));
+  const scored = all.map((x) => ({ ...x, s: qw.filter((w) => words(x.n).some((t) => close(w, t))).length }));
+  const best = Math.max(0, ...scored.map((x) => x.s));
+  if (best > 0) return pick(scored.filter((x) => x.s === best))!;
+  const dist = all.map((x) => ({ ...x, d: damerauLevenshtein(q, x.n) }));
+  const near = dist.filter((x) => x.d <= Math.max(1, Math.floor(x.n.length / 3)));
+  const min = Math.min(...near.map((x) => x.d));
+  return pick(near.filter((x) => x.d === min)) ?? { kind: 'none' };
+}
+
 export interface SaStanding {
   player: SaPlayer;
   total: number;
@@ -362,6 +419,7 @@ export interface SaCategory {
   row: number;
   ordem: number;
   categoria: string;
+  opcoes: string[];
   vencedores: string[];
   vencedorInvalido: boolean;
 }
@@ -375,6 +433,27 @@ function matchWinner(pool: Person[], name: string): string | null {
   const q = normalizeText(name);
   const hits = pool.filter((p) => normalizeText(p.nome) === q || normalizeText(p.person_id) === q);
   return hits.length === 1 ? hits[0].person_id : null;
+}
+
+function matchOption(opcoes: string[], name: string): string | null {
+  const q = normalizeText(name);
+  const hits = opcoes.filter((o) => normalizeText(o) === q);
+  if (hits.length === 1) return hits[0];
+  const i = Number(q);
+  return Number.isInteger(i) && i >= 1 && i <= opcoes.length ? opcoes[i - 1] : null;
+}
+
+function isChecked(v: string | undefined): boolean {
+  return ['true', 'verdadeiro', 'sim', 'x', '1'].includes(normalizeText(v ?? ''));
+}
+
+function parseOptions(raw: string | undefined): string[] {
+  const out: string[] = [];
+  for (const part of (raw ?? '').split(/[;\n]/)) {
+    const o = part.trim().replace(/\s+/g, ' ');
+    if (o && !out.some((x) => normalizeText(x) === normalizeText(o))) out.push(o);
+  }
+  return out;
 }
 
 export function parseSheet(rows: SaSheetRow[], people: Person[]): SaSheet {
@@ -391,15 +470,17 @@ export function parseSheet(rows: SaSheetRow[], people: Person[]): SaSheet {
       .map((k) => (values[k] ?? '').trim())
       .filter(Boolean);
     if (!categoria && names.length === 0) continue;
-    if (!Number.isInteger(ordem) || ordem < 1 || !categoria || seen.has(ordem)) {
+    const opcoes = parseOptions(values['opcoes']);
+    const livre = isChecked(values['livre']) || opcoes.length > 0;
+    if (!Number.isInteger(ordem) || ordem < 1 || !categoria || seen.has(ordem) || (livre && opcoes.length < 2)) {
       problems.push(row);
       continue;
     }
     seen.add(ordem);
-    const ids = names.map((n) => matchWinner(pool, n));
+    const ids = names.map((n) => (livre ? matchOption(opcoes, n) : matchWinner(pool, n)));
     const valid = ids.filter((id): id is string => id !== null);
     const vencedorInvalido = names.length === 0 || valid.length !== names.length;
-    categories.push({ row, ordem, categoria, vencedores: vencedorInvalido ? [] : [...new Set(valid)], vencedorInvalido });
+    categories.push({ row, ordem, categoria, opcoes, vencedores: vencedorInvalido ? [] : [...new Set(valid)], vencedorInvalido });
   }
   categories.sort((a, b) => a.ordem - b.ordem);
   return { categories, problems };

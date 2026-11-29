@@ -46,7 +46,13 @@ export function playerHelp(): string {
 }
 
 export function roundOpened(round: SaRound, total: number, p: SaPlayer, acumulado: number): string {
-  const lines = [`*Categoria ${round.n}/${total}: ${q(round.categoria)}*`, `Apostas abertas! ${HOW_TO_BET}`];
+  const lines = [`*Categoria ${round.n}/${total}: ${q(round.categoria)}*`];
+  if (round.opcoes.length) {
+    lines.push('Apostas abertas! Categoria livre: aposte mandando *opção valor* ou *opção tudo*. Pode escrever do seu jeito, eu acho a opção mais parecida.');
+    lines.push(`Opções: ${round.opcoes.join(' · ')}`);
+  } else {
+    lines.push(`Apostas abertas! ${HOW_TO_BET}`);
+  }
   if (acumulado > 0) lines.push(`Pote acumulado: *${acumulado}* SapeMoedas.`);
   lines.push(`Seu saldo: *${p.saldo}*.`);
   if (round.emprestimos.includes(p.key)) {
@@ -61,6 +67,14 @@ export function betPlaced(nome: string, valor: number, saldo: number, trocou: bo
 
 export function nomineeNotFound(query: string): string {
   return `Não achei "${query}" entre os indicados. ${HOW_TO_BET}`;
+}
+
+export function optionNotFound(query: string, opcoes: string[]): string {
+  return `Não achei "${query}" entre as opções: ${opcoes.join(' · ')}. Mande *opção valor*.`;
+}
+
+export function optionAmbiguous(names: string[], valor: string): string {
+  return ['Mais de uma opção parecida. Mande de novo com o nome completo:', ...names.map((n) => `*${n} ${valor}*`)].join('\n');
 }
 
 export function nomineeAmbiguous(names: string[], valor: string): string {
@@ -199,7 +213,7 @@ export function sheetError(): string {
 }
 
 export function sheetRowProblem(row: number): string {
-  return `⚠️ A linha ${row} da planilha secreta está incompleta (ordem ou categoria). Peça ao organizador para corrigir.`;
+  return `⚠️ A linha ${row} da planilha secreta está incompleta (ordem, categoria ou opções da categoria livre). Peça ao organizador para corrigir.`;
 }
 
 export function sheetChanged(): string {
@@ -207,7 +221,7 @@ export function sheetChanged(): string {
 }
 
 export function winnerProblem(row: number): string {
-  return `⚠️ O vencedor da linha ${row} da planilha secreta está vazio ou não bate com a aba Pessoas. Peça ao organizador para corrigir e mande *sa reveal* de novo.`;
+  return `⚠️ O vencedor da linha ${row} da planilha secreta está vazio ou não bate com a aba Pessoas (ou com as opções, se a categoria for livre). Peça ao organizador para corrigir e mande *sa reveal* de novo.`;
 }
 
 export function saveError(): string {
@@ -248,7 +262,8 @@ export function status(game: SaGame, sheet: SaSheet | null): string {
     lines.push('⚠️ Planilha secreta: não consegui ler.');
     return lines.join('\n');
   }
-  lines.push(`Planilha secreta: ${sheet.categories.length} categorias`);
+  const livres = sheet.categories.filter((c) => c.opcoes.length).length;
+  lines.push(`Planilha secreta: ${sheet.categories.length} categorias${livres ? ` (${livres} livres)` : ''}`);
   if (sheet.problems.length) lines.push(`⚠️ Linhas incompletas: ${sheet.problems.join(', ')}`);
   const bad = sheet.categories.filter((c) => c.vencedorInvalido).map((c) => c.row);
   if (bad.length) lines.push(`⚠️ Linhas com vencedor vazio ou inválido: ${bad.join(', ')}`);
