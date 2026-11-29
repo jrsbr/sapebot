@@ -32,7 +32,7 @@ import {
   type SaTipo,
 } from './game';
 import { appendSaEvents, loadLiveCategories, loadSaEvents, loadSecretRows } from './store';
-import { castVote, closePoll, livePoll, liveSeconds, tally, type LivePoll } from './live';
+import { castVote, closePoll, livePoll, liveSeconds, tally, LIVE_REVEAL_MS, type LivePoll } from './live';
 import { TELAO_HTML } from './telao-page';
 import { TELAO_FUNDO_JPG } from './telao-fundo';
 import { TELAO_ROSTOS } from './telao-rostos';
@@ -524,7 +524,11 @@ async function liveResultPlan(poll: LivePoll, adminTo: string, game: SaGame): Pr
   const names = poll.vencedores.map((id) => people.find((p) => p.person_id === id)?.nome ?? id);
   const votos = tally(poll)[0]?.votos ?? 0;
   const body = M.liveResult(poll, names, votos);
-  return broadcast(game, () => body, adminTo, (sent, failed) => adminPrefix(game, adminTo, () => body) + M.adminDone('Votação encerrada.', sent, failed));
+  const plan = broadcast(game, () => body, adminTo, (sent, failed) => adminPrefix(game, adminTo, () => body) + M.adminDone('Votação encerrada.', sent, failed));
+  setTimeout(() => {
+    deliver(plan).catch((err) => logger.error('SapeAwards: falha ao enviar o resultado da votação.', { error: (err as Error).message }));
+  }, LIVE_REVEAL_MS);
+  return { msgs: [] };
 }
 
 function adminLiveReset(adminTo: string): Plan {
