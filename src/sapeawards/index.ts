@@ -15,12 +15,14 @@ import {
   carryTotal,
   checkBet,
   currentRound,
+  encodeList,
   endStats,
   parseBetText,
   parseSheet,
   pot,
   replay,
   resolveNominee,
+  resolveOption,
   saEvent,
   standings,
   topEarners,
@@ -28,6 +30,7 @@ import {
   type SaEvent,
   type SaGame,
   type SaPlayer,
+  type SaRound,
   type SaSheet,
   type SaTipo,
 } from './game';
@@ -267,7 +270,7 @@ function vote(msg: IncomingMessage, text: string, people: Person[], poll: LivePo
 function currentBetName(game: SaGame, me: SaPlayer, people: Person[]): string | null {
   const alvo = currentRound(game)?.bets.get(me.key)?.alvo;
   if (!alvo) return null;
-  return people.find((p) => p.person_id === alvo)?.nome ?? null;
+  return people.find((p) => p.person_id === alvo)?.nome ?? alvo;
 }
 
 async function join(msg: IncomingMessage, text: string, st: State, resident: Person | undefined, me: SaPlayer | undefined): Promise<Plan> {
@@ -297,19 +300,36 @@ async function placeBet(
 ): Promise<Plan | null> {
   const game = st.game;
   const round = currentRound(game);
-  const res = resolveNominee(people, bet.nome);
+  const res = resolveTarget(round, people, bet.nome);
   if (!round || round.status !== 'aberta') {
-    return res.kind === 'exact' || res.kind === 'fuzzy' ? reply(msg.from, M.betsClosed()) : null;
+    return res.kind === 'ok' ? reply(msg.from, M.betsClosed()) : null;
   }
-  if (res.kind === 'none') return resident ? null : reply(msg.from, M.nomineeNotFound(bet.nome));
+  const livre = round.opcoes.length > 0;
+  if (res.kind === 'none') {
+    if (livre) return reply(msg.from, M.optionNotFound(bet.nome, round.opcoes));
+    return resident ? null : reply(msg.from, M.nomineeNotFound(bet.nome));
+  }
   if (res.kind === 'ambiguous') {
-    return reply(msg.from, M.nomineeAmbiguous(res.candidates.map((c) => c.nome), String(bet.valor)));
+    return reply(msg.from, (livre ? M.optionAmbiguous : M.nomineeAmbiguous)(res.names, String(bet.valor)));
   }
   const check = checkBet(game, me.key, bet.valor);
   if (!check.ok) return reply(msg.from, M.betError(check));
-  const event = ev('bet', msg, { tel: me.tel, rodada: round.n, alvo: res.person.person_id, valor: check.valor });
+  const event = ev('bet', msg, { tel: me.tel, rodada: round.n, alvo: res.alvo, valor: check.valor });
   if (!(await commit(st, [event]))) return reply(msg.from, M.saveError());
-  return reply(msg.from, M.betPlaced(res.person.nome, check.valor, me.saldo, Boolean(check.prev)));
+  return reply(msg.from, M.betPlaced(res.nome, check.valor, me.saldo, Boolean(check.prev)));
+}
+
+type Target = { kind: 'ok'; alvo: string; nome: string } | { kind: 'ambiguous'; names: string[] } | { kind: 'none' };
+
+function resolveTarget(round: SaRound | undefined, people: Person[], text: string): Target {
+  if (round?.opcoes.length) {
+    const r = resolveOption(round.opcoes, text);
+    if (r.kind === 'exact' || r.kind === 'fuzzy') return { kind: 'ok', alvo: r.opcao, nome: r.opcao };
+    return r.kind === 'ambiguous' ? { kind: 'ambiguous', names: r.candidates } : { kind: 'none' };
+  }
+  const r = resolveNominee(people, text);
+  if (r.kind === 'exact' || r.kind === 'fuzzy') return { kind: 'ok', alvo: r.person.person_id, nome: r.person.nome };
+  return r.kind === 'ambiguous' ? { kind: 'ambiguous', names: r.candidates.map((c) => c.nome) } : { kind: 'none' };
 }
 
 function broadcast(game: SaGame, body: (p: SaPlayer) => string, adminTo: string, adminBody: (sent: number, failed: string[]) => string): Plan {
@@ -384,7 +404,7 @@ async function adminNext(msg: IncomingMessage, st: State): Promise<Plan> {
   const n = game.rounds.length + 1;
   const cat = sheet.categories[n - 1];
   if (!cat) return reply(msg.from, M.noMoreCategories(sheet.categories.length));
-  if (!(await commit(st, [ev('open', msg, { rodada: n, categoria: cat.categoria })]))) return reply(msg.from, M.saveError());
+  if (!(await commit(st, [ev('open', msg, { rodada: n, categoria: cat.categoria, alvo: encodeList(cat.opcoes) })]))) return reply(msg.from, M.saveError());
   const round = currentRound(game)!;
   const total = sheet.categories.length;
   const acumulado = carryTotal(game);
@@ -412,11 +432,15 @@ async function adminReveal(msg: IncomingMessage, st: State): Promise<Plan> {
   const cat = sheet.categories[cur.n - 1];
   if (!cat || cat.categoria !== cur.categoria) return reply(msg.from, M.sheetChanged());
   if (cat.vencedorInvalido) return reply(msg.from, M.winnerProblem(cat.row));
+  const vencedores = cur.opcoes.length
+    ? cat.vencedores.map((v) => cur.opcoes.find((o) => normalizeText(o) === normalizeText(v)))
+    : cat.vencedores;
+  if (vencedores.some((v) => v === undefined)) return reply(msg.from, M.winnerProblem(cat.row));
   const people = await getPeople();
   const events: SaEvent[] = [];
   if (cur.status === 'aberta') events.push(ev('close', msg, { rodada: cur.n }));
   const final = cur.n === sheet.categories.length ? 1 : 0;
-  events.push(ev('reveal', msg, { rodada: cur.n, alvo: cat.vencedores.join(','), valor: final }));
+  events.push(ev('reveal', msg, { rodada: cur.n, alvo: encodeList(vencedores as string[]), valor: final }));
   if (!(await commit(st, events))) return reply(msg.from, M.saveError());
   const winnerNames = cur.vencedores.map((id) => people.find((p) => p.person_id === id)?.nome ?? id);
   const top = topEarners(cur);
