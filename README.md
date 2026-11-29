@@ -199,7 +199,7 @@ Mensagens de erro são amigáveis e trazem um exemplo de uso correto. Aspas curv
 
 Jogo de apostas para a cerimônia SapeAwards, isolado em `src/sapeawards/`. Fica desligado enquanto `SAPEAWARDS_SPREADSHEET_ID` estiver vazio.
 
-- **Planilha secreta** (`SAPEAWARDS_SPREADSHEET_ID`, aba `Vencedores`): `ordem | categoria | vencedor | vencedor_2 | vencedor_3`, com os vencedores escritos como na aba `Pessoas`. Só o bot e o organizador acessam; o bot lê os vencedores apenas no `sa reveal` e nunca os registra em log.
+- **Planilha secreta** (`SAPEAWARDS_SPREADSHEET_ID`, aba `Vencedores`): `ordem | categoria | vencedor | vencedor_2 | vencedor_3 | livre | opcoes`, com os vencedores escritos como na aba `Pessoas`. Categoria livre (vencedor não é morador): `livre` marcado e `opcoes` separadas por `;` (mínimo 2); o vencedor é uma das opções (texto ou número) e as apostas em texto livre são aproximadas para a opção mais parecida. Só o bot e o organizador acessam; o bot lê os vencedores apenas no `sa reveal` e nunca os registra em log.
 - **Estado** (aba `SapeAwards` da planilha principal): log de eventos só de inclusão (`ts | tipo | msg_id | telefone | person_id | nome | rodada | categoria | alvo | valor`). O jogo é reconstruído a partir do último `start`, então um restart no meio da cerimônia não perde nada.
 - **Admin** (`ADMIN_PHONES`): `sa start [saldo]` (padrão 100), `sa next`, `sa fechar`, `sa reveal`, `sa leaderboard`, `sa end`, `sa status`.
 - **Participantes** (moradores ou não): `entrar [nome]`, apostas `nome valor`, `nome tudo` ou `valor nome` (podem ser trocadas até `sa fechar`) e `saldo`. Os indicados são as pessoas ativas da aba `Pessoas`.
