@@ -5,6 +5,11 @@ import type { Person } from '../types';
 
 export const SA_DEFAULT_SALDO = 100;
 export const SA_LOAN = 10;
+export const SA_MIN_BET_PCT = 20;
+
+export function minBet(disponivel: number): number {
+  return Math.max(1, Math.ceil((disponivel * SA_MIN_BET_PCT) / 100));
+}
 
 export type SaTipo = 'start' | 'join' | 'open' | 'bet' | 'close' | 'reveal' | 'end';
 export const SA_TIPOS: SaTipo[] = ['start', 'join', 'open', 'bet', 'close', 'reveal', 'end'];
@@ -271,16 +276,17 @@ export function available(game: SaGame, key: string): number {
 
 export type SaBetCheck =
   | { ok: true; valor: number; prev?: SaBet }
-  | { ok: false; error: 'sem_rodada' | 'fechada' | 'minimo' | 'saldo'; disponivel: number };
+  | { ok: false; error: 'sem_rodada' | 'fechada' | 'minimo' | 'saldo'; disponivel: number; minimo: number };
 
 export function checkBet(game: SaGame, key: string, valor: SaBetValue): SaBetCheck {
   const r = currentRound(game);
   const disponivel = available(game, key);
-  if (!r) return { ok: false, error: 'sem_rodada', disponivel };
-  if (r.status !== 'aberta') return { ok: false, error: 'fechada', disponivel };
+  const minimo = minBet(disponivel);
+  if (!r) return { ok: false, error: 'sem_rodada', disponivel, minimo };
+  if (r.status !== 'aberta') return { ok: false, error: 'fechada', disponivel, minimo };
   const v = valor === 'tudo' ? disponivel : valor;
-  if (!Number.isInteger(v) || v < 1) return { ok: false, error: 'minimo', disponivel };
-  if (v > disponivel) return { ok: false, error: 'saldo', disponivel };
+  if (!Number.isInteger(v) || v < minimo) return { ok: false, error: 'minimo', disponivel, minimo };
+  if (v > disponivel) return { ok: false, error: 'saldo', disponivel, minimo };
   return { ok: true, valor: v, prev: r.bets.get(key) };
 }
 

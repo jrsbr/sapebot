@@ -1,4 +1,4 @@
-import { SA_LOAN, type SaGame, type SaPlayer, type SaRound, type SaStanding, type SaStats, type SaSheet, type SaBetCheck } from './game';
+import { SA_LOAN, SA_MIN_BET_PCT, minBet, type SaGame, type SaPlayer, type SaRound, type SaStanding, type SaStats, type SaSheet, type SaBetCheck } from './game';
 import type { LivePoll } from './live';
 
 export const PITUXO_NOTE = '';
@@ -29,6 +29,7 @@ export function joined(nome: string, saldo: number, outsider: boolean, round: Sa
   if (outsider) lines.push('Para trocar seu nome no jogo, mande *entrar SeuNome*.');
   if (round && round.status === 'aberta') lines.push(`Categoria aberta agora: *${q(round.categoria)}*. ${HOW_TO_BET}`);
   else lines.push(`Quando uma categoria abrir, ${HOW_TO_BET.charAt(0).toLowerCase()}${HOW_TO_BET.slice(1)}`);
+  lines.push(`Aposta mínima: ${SA_MIN_BET_PCT}% do seu saldo, arredondado para cima.`);
   lines.push('Mande *saldo* para ver seu saldo.');
   return lines.join('\n');
 }
@@ -58,7 +59,7 @@ export function roundOpened(round: SaRound, total: number, p: SaPlayer, acumulad
     lines.push(`Apostas abertas! ${HOW_TO_BET}`);
   }
   if (acumulado > 0) lines.push(`Pote acumulado: *${acumulado}* SapeMoedas.`);
-  lines.push(`Seu saldo: *${p.saldo}*.`);
+  lines.push(p.saldo > 0 ? `Seu saldo: *${p.saldo}*. Aposta mínima: *${minBet(p.saldo)}*.` : `Seu saldo: *${p.saldo}*.`);
   if (round.emprestimos.includes(p.key)) {
     lines.push(`Você estava zerado: ganhou ${SA_LOAN} SapeMoedas emprestadas (dívida: ${p.divida}).`);
   }
@@ -91,7 +92,9 @@ export function betError(check: Extract<SaBetCheck, { ok: false }>): string {
     case 'fechada':
       return betsClosed();
     case 'minimo':
-      return check.disponivel < 1 ? 'Você está sem SapeMoedas nesta categoria.' : 'A aposta mínima é 1 SapeMoeda.';
+      return check.disponivel < 1
+        ? 'Você está sem SapeMoedas nesta categoria.'
+        : `A aposta mínima é *${check.minimo}* SapeMoedas (${SA_MIN_BET_PCT}% do seu saldo de ${check.disponivel}).`;
     case 'saldo':
       return `Saldo insuficiente: você tem ${check.disponivel} SapeMoedas para esta categoria.`;
   }
