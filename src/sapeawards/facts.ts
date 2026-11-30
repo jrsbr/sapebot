@@ -177,8 +177,8 @@ function best(entries: [string, number][], dir: 'max' | 'min', ok: (v: number) =
 }
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
-const moedas = (v: number) => `${v} SapeMoedas`;
-const sinal = (v: number) => `${v > 0 ? '+' : ''}${v} SapeMoedas`;
+const moedas = (v: number) => `${v} SarraCoins`;
+const sinal = (v: number) => `${v > 0 ? '+' : ''}${v} SarraCoins`;
 
 interface Ctx {
   h: Hist;
@@ -211,7 +211,7 @@ const FACTS: Fact[] = [
   { titulo: 'Patrimônio em Chamas', descricao: 'maior parte do patrimônio perdida numa aposta só', run: (c) => best(per(c, (s) => s.maiorPerdaPct), 'max', (v) => v >= 0.3, pct) },
   { titulo: 'Efeito Manada', descricao: 'mais apostas no favorito do pote', run: (c) => best(per(c, (s) => s.noFavorito / s.apostas, 3), 'max', (v) => v > 0.5, pct) },
   { titulo: 'Oráculo Reverso', descricao: 'maior porcentagem de erros', run: (c) => best(per(c, (s) => 1 - s.acertos / s.apostas, 3), 'max', (v) => v > 0, pct) },
-  { titulo: 'Autofinanciamento', descricao: 'mais SapeMoedas apostadas em si mesmo', run: (c) => best(per(c, (s) => s.emSi), 'max', (v) => v > 0, moedas) },
+  { titulo: 'Autofinanciamento', descricao: 'mais SarraCoins apostadas em si mesmo', run: (c) => best(per(c, (s) => s.emSi), 'max', (v) => v > 0, moedas) },
   { titulo: 'Inimigo do Consenso', descricao: 'mais apostas contra o favorito do pote', run: (c) => best(per(c, (s) => 1 - s.noFavorito / s.apostas, 3), 'max', (v) => v > 0.5, pct) },
   { titulo: 'Rentista', descricao: 'maior lucro por aposta', run: (c) => best(per(c, (s, k) => Math.round((c.net.get(k) ?? 0) / s.apostas)), 'max', (v) => v > 0, (v) => `${sinal(v)} por aposta`) },
   { titulo: 'Falência Relâmpago', descricao: 'primeiro a zerar o saldo', run: (c) => (c.h.primeiroZerado ? { keys: c.h.primeiroZerado.keys.slice(0, MAX_TIED), valor: `na categoria ${c.h.primeiroZerado.n}` } : null) },

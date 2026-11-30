@@ -25,7 +25,10 @@ function q(categoria: string): string {
 }
 
 export function joined(nome: string, saldo: number, outsider: boolean, round: SaRound | undefined): string {
-  const lines = [`Você entrou no *SapeAwards*, ${nome}! Saldo: *${saldo}* SapeMoedas.`];
+  const lines = [
+    `Oi, ${nome}! Aqui é o *Sapebot*, o bot da Sape, dando uma ajuda pra Sarrara no *SarrarAwards*.`,
+    `Você entrou no jogo! Saldo: *${saldo}* SarraCoins.`,
+  ];
   if (outsider) lines.push('Para trocar seu nome no jogo, mande *entrar SeuNome*.');
   if (round && round.status === 'aberta') lines.push(`Categoria aberta agora: *${q(round.categoria)}*. ${HOW_TO_BET}`);
   else lines.push(`Quando uma categoria abrir, ${HOW_TO_BET.charAt(0).toLowerCase()}${HOW_TO_BET.slice(1)}`);
@@ -39,11 +42,11 @@ export function renamed(nome: string): string {
 }
 
 export function alreadyIn(p: SaPlayer): string {
-  return `Você já está no jogo, ${p.nome}. Saldo: *${p.saldo}* SapeMoedas.`;
+  return `Você já está no jogo, ${p.nome}. Saldo: *${p.saldo}* SarraCoins.`;
 }
 
 export function notJoined(): string {
-  return 'O *SapeAwards* está rolando! Mande *entrar* para participar.';
+  return 'O *SarrarAwards* está rolando! Aqui é o Sapebot dando uma ajuda pra Sarrara. Mande *entrar* para participar.';
 }
 
 export function playerHelp(): string {
@@ -58,10 +61,10 @@ export function roundOpened(round: SaRound, total: number, p: SaPlayer, acumulad
   } else {
     lines.push(`Apostas abertas! ${HOW_TO_BET}`);
   }
-  if (acumulado > 0) lines.push(`Pote acumulado: *${acumulado}* SapeMoedas.`);
+  if (acumulado > 0) lines.push(`Pote acumulado: *${acumulado}* SarraCoins.`);
   lines.push(p.saldo > 0 ? `Seu saldo: *${p.saldo}*. Aposta mínima: *${minBet(p.saldo)}*.` : `Seu saldo: *${p.saldo}*.`);
   if (round.emprestimos.includes(p.key)) {
-    lines.push(`Você estava zerado: ganhou ${SA_LOAN} SapeMoedas emprestadas (dívida: ${p.divida}).`);
+    lines.push(`Você estava zerado: ganhou ${SA_LOAN} SarraCoins emprestadas (dívida: ${p.divida}).`);
   }
   return lines.join('\n');
 }
@@ -93,10 +96,10 @@ export function betError(check: Extract<SaBetCheck, { ok: false }>): string {
       return betsClosed();
     case 'minimo':
       return check.disponivel < 1
-        ? 'Você está sem SapeMoedas nesta categoria.'
-        : `A aposta mínima é *${check.minimo}* SapeMoedas (${SA_MIN_BET_PCT}% do seu saldo de ${check.disponivel}).`;
+        ? 'Você está sem SarraCoins nesta categoria.'
+        : `A aposta mínima é *${check.minimo}* SarraCoins (${SA_MIN_BET_PCT}% do seu saldo de ${check.disponivel}).`;
     case 'saldo':
-      return `Saldo insuficiente: você tem ${check.disponivel} SapeMoedas para esta categoria.`;
+      return `Saldo insuficiente: você tem ${check.disponivel} SarraCoins para esta categoria.`;
   }
 }
 
@@ -105,7 +108,7 @@ export function betsClosed(): string {
 }
 
 export function balance(p: SaPlayer, round: SaRound | undefined, betNome: string | null): string {
-  const lines = [`Saldo: *${p.saldo}* SapeMoedas.`];
+  const lines = [`Saldo: *${p.saldo}* SarraCoins.`];
   const bet = round ? round.bets.get(p.key) : undefined;
   if (round && bet && (round.status === 'aberta' || round.status === 'fechada')) {
     lines.push(`Aposta em *${q(round.categoria)}*: ${bet.valor} em ${betNome ?? '?'}.`);
@@ -116,7 +119,7 @@ export function balance(p: SaPlayer, round: SaRound | undefined, betNome: string
 
 export function roundClosed(round: SaRound, pote: number, acumulado: number): string {
   const extra = acumulado > 0 ? ` (com ${acumulado} acumuladas)` : '';
-  return `*Apostas encerradas* em ${q(round.categoria)}. Pote: *${pote}* SapeMoedas${extra}.`;
+  return `*Apostas encerradas* em ${q(round.categoria)}. Pote: *${pote}* SarraCoins${extra}.`;
 }
 
 export function revealed(
@@ -151,7 +154,7 @@ function selfLine(rows: SaStanding[], p: SaPlayer | undefined): string[] {
 }
 
 export function leaderboard(rows: SaStanding[], p: SaPlayer | undefined): string {
-  return ['*Ranking SapeAwards*', ...rankingLines(rows), ...selfLine(rows, p)].join('\n');
+  return ['*Ranking SarrarAwards*', ...rankingLines(rows), ...selfLine(rows, p)].join('\n');
 }
 
 function statsLines(stats: SaStats, nameOf: (key: string) => string): string[] {
@@ -165,7 +168,7 @@ function statsLines(stats: SaStats, nameOf: (key: string) => string): string[] {
 export function final(rows: SaStanding[], stats: SaStats, p: SaPlayer | undefined, nameOf: (key: string) => string): string {
   const podium = rows.filter((r) => r.pos <= 3).map((r) => `${MEDALS[r.pos - 1]} ${r.player.nome}: ${r.total}${debtSuffix(r.player)}`);
   const rest = rankingLines(rows.filter((r) => r.pos > 3));
-  const lines = ['*SapeAwards: resultado final*', '', ...podium];
+  const lines = ['*SarrarAwards: resultado final*', '', ...podium];
   if (rest.length) lines.push('', ...rest);
   lines.push(...statsLines(stats, nameOf), ...selfLine(rows, p));
   if (PITUXO_NOTE) lines.push('', PITUXO_NOTE);
@@ -174,7 +177,7 @@ export function final(rows: SaStanding[], stats: SaStats, p: SaPlayer | undefine
 
 export function adminUsage(): string {
   return [
-    '*SapeAwards (admin)*',
+    '*SarrarAwards (admin)*',
     'sa start [saldo]: começa o jogo (padrão 100)',
     'sa next: abre a próxima categoria',
     'sa fechar: encerra as apostas da categoria',
@@ -190,7 +193,7 @@ export function adminUsage(): string {
 }
 
 export function started(saldo: number): string {
-  return `*SapeAwards* começou! Saldo inicial: ${saldo}. Peça para todos mandarem *entrar* para o bot.`;
+  return `*SarrarAwards* começou! Saldo inicial: ${saldo}. Peça para todos mandarem *entrar* para o bot.`;
 }
 
 export function alreadyRunning(): string {
@@ -251,7 +254,7 @@ export function adminDone(action: string, sent: number, failed: string[]): strin
 }
 
 export function status(game: SaGame, sheet: SaSheet | null): string {
-  const lines = [`*SapeAwards*: ${game.status === 'on' ? 'em andamento' : game.status === 'fim' ? 'encerrado' : 'não começou'}`];
+  const lines = [`*SarrarAwards*: ${game.status === 'on' ? 'em andamento' : game.status === 'fim' ? 'encerrado' : 'não começou'}`];
   if (game.status !== 'off') {
     lines.push(`Participantes: ${game.players.size}`);
     const r = game.rounds[game.rounds.length - 1];
