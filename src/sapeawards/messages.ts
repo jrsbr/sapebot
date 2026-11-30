@@ -1,4 +1,4 @@
-import type { SaGame, SaPlayer, SaRound, SaStanding, SaStats, SaSheet, SaBetCheck } from './game';
+import { SA_LOAN, type SaGame, type SaPlayer, type SaRound, type SaStanding, type SaStats, type SaSheet, type SaBetCheck } from './game';
 import type { LivePoll } from './live';
 
 export const PITUXO_NOTE = '';
@@ -15,6 +15,10 @@ function debtSuffix(p: SaPlayer): string {
 }
 
 const HOW_TO_BET = 'Aposte mandando *nome valor* (ex.: *ana 30*) ou *nome tudo*.';
+
+function optionList(opcoes: string[]): string[] {
+  return opcoes.map((o) => `• ${o}`);
+}
 
 function q(categoria: string): string {
   return `"${categoria}"`;
@@ -49,14 +53,14 @@ export function roundOpened(round: SaRound, total: number, p: SaPlayer, acumulad
   const lines = [`*Categoria ${round.n}/${total}: ${q(round.categoria)}*`];
   if (round.opcoes.length) {
     lines.push('Apostas abertas! Categoria livre: aposte mandando *opção valor* ou *opção tudo*. Pode escrever do seu jeito, eu acho a opção mais parecida.');
-    lines.push(`Opções: ${round.opcoes.join(' · ')}`);
+    lines.push('', '*Opções:*', ...optionList(round.opcoes), '');
   } else {
     lines.push(`Apostas abertas! ${HOW_TO_BET}`);
   }
   if (acumulado > 0) lines.push(`Pote acumulado: *${acumulado}* SapeMoedas.`);
   lines.push(`Seu saldo: *${p.saldo}*.`);
   if (round.emprestimos.includes(p.key)) {
-    lines.push(`Você estava zerado: ganhou 1 SapeMoeda emprestada (dívida: ${p.divida}).`);
+    lines.push(`Você estava zerado: ganhou ${SA_LOAN} SapeMoedas emprestadas (dívida: ${p.divida}).`);
   }
   return lines.join('\n');
 }
@@ -70,7 +74,7 @@ export function nomineeNotFound(query: string): string {
 }
 
 export function optionNotFound(query: string, opcoes: string[]): string {
-  return `Não achei "${query}" entre as opções: ${opcoes.join(' · ')}. Mande *opção valor*.`;
+  return [`Não achei "${query}" entre as opções:`, ...optionList(opcoes), 'Mande *opção valor*.'].join('\n');
 }
 
 export function optionAmbiguous(names: string[], valor: string): string {

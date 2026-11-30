@@ -4,6 +4,7 @@ import { brPhoneKey, damerauLevenshtein } from '../tasks';
 import type { Person } from '../types';
 
 export const SA_DEFAULT_SALDO = 100;
+export const SA_LOAN = 10;
 
 export type SaTipo = 'start' | 'join' | 'open' | 'bet' | 'close' | 'reveal' | 'end';
 export const SA_TIPOS: SaTipo[] = ['start', 'join', 'open', 'bet', 'close', 'reveal', 'end'];
@@ -126,8 +127,8 @@ export function applyEvent(game: SaGame, e: SaEvent): void {
       const emprestimos: string[] = [];
       for (const p of game.players.values()) {
         if (p.saldo <= 0) {
-          p.saldo += 1;
-          p.divida += 1;
+          p.saldo += SA_LOAN;
+          p.divida += SA_LOAN;
           emprestimos.push(p.key);
         }
       }
