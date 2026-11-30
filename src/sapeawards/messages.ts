@@ -1,4 +1,4 @@
-import type { SaGame, SaPlayer, SaRound, SaStanding, SaStats, SaSheet, SaBetCheck } from './game';
+import { SA_LOAN, type SaGame, type SaPlayer, type SaRound, type SaStanding, type SaStats, type SaSheet, type SaBetCheck } from './game';
 import type { LivePoll } from './live';
 
 export const PITUXO_NOTE = '';
@@ -60,7 +60,7 @@ export function roundOpened(round: SaRound, total: number, p: SaPlayer, acumulad
   if (acumulado > 0) lines.push(`Pote acumulado: *${acumulado}* SapeMoedas.`);
   lines.push(`Seu saldo: *${p.saldo}*.`);
   if (round.emprestimos.includes(p.key)) {
-    lines.push(`Você estava zerado: ganhou 1 SapeMoeda emprestada (dívida: ${p.divida}).`);
+    lines.push(`Você estava zerado: ganhou ${SA_LOAN} SapeMoedas emprestadas (dívida: ${p.divida}).`);
   }
   return lines.join('\n');
 }
