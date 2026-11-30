@@ -16,6 +16,10 @@ function debtSuffix(p: SaPlayer): string {
 
 const HOW_TO_BET = 'Aposte mandando *nome valor* (ex.: *ana 30*) ou *nome tudo*.';
 
+function optionList(opcoes: string[]): string[] {
+  return opcoes.map((o) => `• ${o}`);
+}
+
 function q(categoria: string): string {
   return `"${categoria}"`;
 }
@@ -49,7 +53,7 @@ export function roundOpened(round: SaRound, total: number, p: SaPlayer, acumulad
   const lines = [`*Categoria ${round.n}/${total}: ${q(round.categoria)}*`];
   if (round.opcoes.length) {
     lines.push('Apostas abertas! Categoria livre: aposte mandando *opção valor* ou *opção tudo*. Pode escrever do seu jeito, eu acho a opção mais parecida.');
-    lines.push(`Opções: ${round.opcoes.join(' · ')}`);
+    lines.push('', '*Opções:*', ...optionList(round.opcoes), '');
   } else {
     lines.push(`Apostas abertas! ${HOW_TO_BET}`);
   }
@@ -70,7 +74,7 @@ export function nomineeNotFound(query: string): string {
 }
 
 export function optionNotFound(query: string, opcoes: string[]): string {
-  return `Não achei "${query}" entre as opções: ${opcoes.join(' · ')}. Mande *opção valor*.`;
+  return [`Não achei "${query}" entre as opções:`, ...optionList(opcoes), 'Mande *opção valor*.'].join('\n');
 }
 
 export function optionAmbiguous(names: string[], valor: string): string {
