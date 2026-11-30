@@ -3,7 +3,7 @@ export const TELAO_HTML = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SarrarAwards ao vivo</title>
+<title>SarraraAwards ao vivo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap" rel="stylesheet">
@@ -78,9 +78,9 @@ export const TELAO_HTML = `<!doctype html>
 </head>
 <body>
 <section id="espera" class="screen on">
-  <div class="top"><div class="brand"><span class="sape">Sarrar</span>Awards</div><div></div></div>
+  <div class="top"><div class="brand"><span class="sape">Sarrara</span>Awards</div><div></div></div>
   <div class="center">
-    <div class="big"><span class="sape">Sarrar</span>Awards</div>
+    <div class="big"><span class="sape">Sarrara</span>Awards</div>
     <div class="sub">Votação ao vivo</div>
     <div class="podium" id="podium"></div>
   </div>
@@ -88,7 +88,7 @@ export const TELAO_HTML = `<!doctype html>
 </section>
 
 <section id="aberta" class="screen">
-  <div class="top"><div class="brand"><span class="sape">Sarrar</span>Awards ao vivo</div><div class="counter" id="contador"></div></div>
+  <div class="top"><div class="brand"><span class="sape">Sarrara</span>Awards ao vivo</div><div class="counter" id="contador"></div></div>
   <div class="question" id="pergunta"></div>
   <div class="row">
     <div class="timer" id="timer"><span id="segundos"></span></div>
@@ -98,7 +98,7 @@ export const TELAO_HTML = `<!doctype html>
 </section>
 
 <section id="resultado" class="screen">
-  <div class="top"><div class="brand"><span class="sape">Sarrar</span>Awards ao vivo</div><div class="counter" id="contador2"></div></div>
+  <div class="top"><div class="brand"><span class="sape">Sarrara</span>Awards ao vivo</div><div class="counter" id="contador2"></div></div>
   <div class="center">
     <div class="tag" id="categoria"></div>
     <div id="suspense">
