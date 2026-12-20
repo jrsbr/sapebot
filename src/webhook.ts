@@ -44,9 +44,10 @@ import { parseXCommand, activeXs, oldestActive, countByPerson, reachedThreshold 
 import {
   formatXParseError, formatXAdminOnly, formatXTargetNotFound, formatXTargetAmbiguous, formatXSaveFailed, formatXList, formatXTable,
   formatXAdded, formatXReceived, formatXThreshold, formatXRemovedAdmin, formatXRemoveNone, formatXForgivenSelf, formatXForgivenNone, formatXForgivenNotice,
+  formatPendingExpired,
 } from './messaging';
 import type { XEntry } from './types';
-import { clearPending, getPending, setPending } from './pending';
+import { clearPending, getExpiredPending, getPending, setPending } from './pending';
 import { withoutSapeAwards } from './sapeawards';
 
 export const webhookRouter = Router();
@@ -318,6 +319,12 @@ async function handleOneMessage(
           : await swapNudge(people, autoTask, person);
         if (out !== null) {
           reply = out;
+          break;
+        }
+        const expired = getExpiredPending(person.whatsapp_e164);
+        if (expired) {
+          clearPending(person.whatsapp_e164);
+          reply = formatPendingExpired(expired);
           break;
         }
         ({ llmResponded, reply } = await callLlm(text, ctx));

@@ -6,6 +6,7 @@ import type { HouseAnalytics, PersonAnalytics } from './analytics';
 import type { ModelFit, PersonProb } from './model';
 import type { WeeklyBoard, WeeklyRow } from './weekly';
 import type { CalendarItem } from './generictask';
+import type { PendingAction } from './pending';
 
 // ===== Formatação de mensagens =====
 
@@ -268,6 +269,22 @@ export function formatLetterAmbiguous(nomes: string[]): string {
 
 export function formatLetterNotFound(): string {
   return 'Não encontrei ninguém com esse nome. Confira o nome e tente de novo.\nPara enviar: carta <nome> <mensagem>';
+}
+
+export function formatPendingExpired(action: PendingAction): string {
+  const expired = 'Esse pedido expirou (a confirmação vale 1 minuto) e nada foi feito.';
+  switch (action.kind) {
+    case 'ferias_on':
+      return `${expired} Para entrar de férias, digite "ferias" e depois "confirmar".`;
+    case 'ferias_off':
+      return `${expired} Para voltar de férias, digite "voltar ferias" e depois "confirmar".`;
+    case 'letter':
+      return `${expired} A carta não foi enviada; mande o comando "carta" de novo.`;
+    case 'command':
+      return `${expired} Envie o comando de novo (ex.: "feito 1").`;
+    case 'super_mark':
+      return `${expired} Peça a marcação de novo.`;
+  }
 }
 
 export function formatLetterTooLong(len: number, max: number): string {
