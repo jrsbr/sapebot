@@ -1256,9 +1256,9 @@ async function handleFeriasOnConfirm(
       await runDayGeneration();
     } catch (err) {
       logger.error(`Ocorreu um erro ao ${person.person_id} tentar entrar de férias.`, {error : (err as Error).message});
-      return 'Ocorreu um erro ao tentar entrar de férias. Digite "confirmar ferias" novamente. Caso um erro ocorra novamente, fale com o Pituxo para ajuda.';
+      return 'Ocorreu um erro ao tentar entrar de férias. Digite "ferias" e depois "confirmar" novamente. Caso um erro ocorra novamente, fale com o Pituxo para ajuda.';
     }
-  return 'Você está oficialmente de férias! Vai aproveitar a vida e não esqueça de voltar de férias quando voltar à Sapecasa. Lembre-se que suas tarefas recorrentes pessoais continuam a ser cobradas. Caso você tenha feito isso por engano, por favor digite "confirmar voltar ferias" e contate o Pituxo.';
+  return 'Você está oficialmente de férias! Vai aproveitar a vida e não esqueça de voltar de férias quando voltar à Sapecasa. Lembre-se que suas tarefas recorrentes pessoais continuam a ser cobradas. Caso você tenha feito isso por engano, por favor digite "voltar ferias", depois "confirmar", e contate o Pituxo.';
 }
 
 async function handleFeriasOffConfirm(
@@ -1270,9 +1270,9 @@ async function handleFeriasOffConfirm(
     await savePerson(person);
   } catch (err) {
       logger.error(`Ocorreu um erro ao ${person.person_id} tentar voltar de férias.`, {error : (err as Error).message});
-      return 'Ocorreu um erro ao tentar voltar de férias. Digite "confirmar voltar ferias" novamente. Caso um erro ocorra novamente, fale com o Pituxo para ajuda.';
+      return 'Ocorreu um erro ao tentar voltar de férias. Digite "voltar ferias" e depois "confirmar" novamente. Caso um erro ocorra novamente, fale com o Pituxo para ajuda.';
     }
-  return 'Boas vindas de volta! A Sapecasa sentiu sua falta. Caso você tenha feito isso por engano, por favor digite "confirmar ferias" e volte para suas férias em paz.';
+  return 'Boas vindas de volta! A Sapecasa sentiu sua falta. Caso você tenha feito isso por engano, por favor digite "ferias", depois "confirmar", e volte para suas férias em paz.';
 }
 
 function handleAdminReport(
