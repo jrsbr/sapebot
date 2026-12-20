@@ -112,7 +112,8 @@ export async function runDailyReminders(slot = 'manha'): Promise<void> {
 
   // 1) Virada de recorrentes (daily/weekly) para hoje, no fuso padrão.
   const todayDefault = localDate(env.DEFAULT_TIMEZONE);
-  const rolled = rolloverRecurringTasks(tasks, todayDefault);
+  const onVacation = new Set(people.filter((p) => p.ferias).map((p) => p.person_id));
+  const rolled = rolloverRecurringTasks(tasks, todayDefault, onVacation);
   if (rolled.length > 0) {
     try {
       await saveTasks(rolled);

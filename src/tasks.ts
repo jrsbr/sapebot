@@ -49,7 +49,7 @@ export function getPendingTasksForToday(tasks: Task[], person: Person, today: st
     .sort((a, b) => a.task_id.localeCompare(b.task_id));
 }
 
-export function rolloverRecurringTasks(tasks: Task[], today: string): Task[] {
+export function rolloverRecurringTasks(tasks: Task[], today: string, onVacation: ReadonlySet<string>): Task[] {
   const changed: Task[] = [];
   for (const t of tasks) {
     if (t.status === 'cancelled') continue;
@@ -65,7 +65,7 @@ export function rolloverRecurringTasks(tasks: Task[], today: string): Task[] {
     }
     if (!due) continue;
 
-    t.pendente_desde = t.status === 'pending' ? (t.pendente_desde || t.data) : '';
+    t.pendente_desde = t.status === 'pending' && !onVacation.has(t.person_id) ? (t.pendente_desde || t.data) : '';
     t.data = today;
     t.status = 'pending';
     t.cobrar = true;
