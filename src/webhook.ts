@@ -16,7 +16,7 @@ import { parseMessage, normalizeText } from './parser';
 import {
   findPersonByPhone, getPendingTasksForToday,
   markDone, markSkippedForToday, dedupeByRow,
-  brPhoneKey, findPersonByIdOrName, linkedPendingTasks, staleRecurringTasks
+  brPhoneKey, findPersonByIdOrName, linkedPendingTasks, staleRecurringTasks, isPausedByVacation
 } from './tasks';
 import { formatStatusText, formatHelpText, formatTaskListMultiline, buildOutboundRow, buildInboundRow, formatAdminReport, formatAdminScore, formatAnalyticsHouse, formatAnalyticsPerson, formatAdminList, formatAdminAdded, formatAdminRemovedTask, formatAdminRemovedGroup, formatWeekText, adminErrorMessage,
   formatLetterSent, formatLetterUsage, formatLetterConfirm, formatLetterAmbiguous, formatLetterNotFound, formatLetterTooLong, formatLettersReply,
@@ -1158,7 +1158,7 @@ function handleDone(
           markDone(linked, stamp);
           changed.push(linked);
           const owner = people.find((p) => p.person_id === linked.person_id);
-          if (owner) notices.push({ person: owner, descricao: linked.descricao, doneBy: person.nome });
+          if (owner && !isPausedByVacation(linked, owner)) notices.push({ person: owner, descricao: linked.descricao, doneBy: person.nome });
         }
       }
     } else {
