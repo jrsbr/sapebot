@@ -1228,7 +1228,7 @@ function handleFeriasOn(
   person: Person
 ): string {
   if (person.ferias) return `Você já está de férias. Para sair de férias digite "voltar ferias".`;
-  return 'Para confirmar a entrada de férias, digite "confirmar". Essa ação tem consequências diretas na distribuição de tarefas da semana e não deve ser confirmada se não for intencional. Caso não deseje entrar de férias, digite "cancelar".';
+  return 'Para confirmar a entrada de férias, digite "confirmar". Essa ação tem consequências diretas na distribuição das tarefas automáticas e não deve ser confirmada se não for intencional. Caso não deseje entrar de férias, digite "cancelar".';
 }
 
 function handleFeriasOff(
