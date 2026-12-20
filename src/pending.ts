@@ -16,13 +16,14 @@ export function setPending(phone: string, action: PendingAction): void {
 }
 
 export function getPending(phone: string): PendingAction | null {
-  const key = brPhoneKey(phone);
-  const entry = store.get(key);
-  if (!entry) return null;
-  if (Date.now() > entry.expiresAt) {
-    store.delete(key);
-    return null;
-  }
+  const entry = store.get(brPhoneKey(phone));
+  if (!entry || Date.now() > entry.expiresAt) return null;
+  return entry.action;
+}
+
+export function getExpiredPending(phone: string): PendingAction | null {
+  const entry = store.get(brPhoneKey(phone));
+  if (!entry || Date.now() <= entry.expiresAt) return null;
   return entry.action;
 }
 
