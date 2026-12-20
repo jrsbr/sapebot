@@ -198,7 +198,7 @@ export function formatHelpText(): string {
     '- "pular lavar louça" → pula pela descrição',
     '- "status" → mostra o que ainda falta hoje',
     '- "semana" → gera um calendário das tarefas da sua semana, com a chance de cada tarefa automática',
-    '- "ferias" → entra de férias',
+    '- "ferias" → entra de férias (sai do rodízio da casa e pausa as tarefas diárias e semanais; tarefas únicas continuam)',
     '- "voltar ferias" → volta de férias',
     '- "carta <nome> <mensagem>" → deixa uma carta para um morador (ele recebe o aviso no lembrete da manhã seguinte)',
     '- "cartas" → lê suas cartas novas',
