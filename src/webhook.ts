@@ -228,7 +228,7 @@ async function handleOneMessage(
 
   const tz = person.timezone || env.DEFAULT_TIMEZONE;
   const today = localDate(tz);
-  const pending = getPendingTasksForToday(tasks, person.person_id, today);
+  const pending = getPendingTasksForToday(tasks, person, today);
   const autoPending = getPendingAutoForToday(designated, person.person_id, logicalToday);
   const combined = buildCombinedList(pending, autoPending, autoTask);
 
@@ -1170,7 +1170,7 @@ function handleDone(
       }
     }
   relatedKey = r.targets.map((g) => g.task_id).join(',');
-  const remaining = getPendingTasksForToday(tasks, person.person_id, today);
+  const remaining = getPendingTasksForToday(tasks, person, today);
   const autoRemaining = getPendingAutoForToday(designated, person.person_id, logicalToday);
   const combined = buildCombinedList(remaining, autoRemaining, autoTasks);
   return { reply: buildDoneReply(r, combined), relatedKey, notices };
@@ -1216,7 +1216,7 @@ function handleSkip(
   }
   relatedKey = normais.map((g) => g.task_id).join(',');
 
-  const remaining = getPendingTasksForToday(tasks, person.person_id, today);
+  const remaining = getPendingTasksForToday(tasks, person, today);
   const autoRemaining = getPendingAutoForToday(designated, person.person_id, logicalToday);
   const combined = buildCombinedList(remaining, autoRemaining, autoTasks);
 

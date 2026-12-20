@@ -31,14 +31,19 @@ function isDue(task: Task, today: string): boolean {
   return task.data <= today;
 }
 
-export function getPendingTasksForToday(tasks: Task[], personId: string, today: string): Task[] {
+export function isPausedByVacation(task: Task, person: Person): boolean {
+  return person.ferias && task.periodicidade !== 'once';
+}
+
+export function getPendingTasksForToday(tasks: Task[], person: Person, today: string): Task[] {
   return tasks
     .filter(
       (t) =>
-        t.person_id === personId &&
+        t.person_id === person.person_id &&
         t.status === 'pending' &&
         t.cobrar === true &&
         !isPausedBySkip(t, today) &&
+        !isPausedByVacation(t, person) &&
         isDue(t, today),
     )
     .sort((a, b) => a.task_id.localeCompare(b.task_id));

@@ -156,7 +156,7 @@ export async function runDailyReminders(slot = 'manha'): Promise<void> {
     if (!person.ativo || !person.opt_in) continue;
     const tz = person.timezone || env.DEFAULT_TIMEZONE;
     const today = localDate(tz);
-    const pending = getPendingTasksForToday(tasks, person.person_id, today);
+    const pending = getPendingTasksForToday(tasks, person, today);
     const autoPending = getPendingAutoForToday(designated, person.person_id, logicalToday);
     const combined = buildCombinedList(pending, autoPending, autoTasks);
     const hasLetters = slot === 'manha' && unreadDelivered(letters, person.person_id, runNow, clock).length > 0;

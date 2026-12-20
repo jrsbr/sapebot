@@ -27,7 +27,7 @@ const registry: Record<string, { declaration: FunctionDeclaration; run: Executor
     },
     run: (ctx) => {
       const pid = ctx.person.person_id;
-      const pending = getPendingTasksForToday(ctx.tasks, pid, ctx.today);
+      const pending = getPendingTasksForToday(ctx.tasks, ctx.person, ctx.today);
       const autoPending = getPendingAutoForToday(ctx.designated, pid, ctx.logicalToday);
       const combined = buildCombinedList(pending, autoPending, ctx.autoTask);
       return { dia_da_semana_hoje: weekdayName(ctx.today), tarefas: combined.map((t, i) => ({ numero: i + 1, descricao: t.descricao })) };
@@ -42,7 +42,7 @@ const registry: Record<string, { declaration: FunctionDeclaration; run: Executor
     },
     run: async (ctx) => {
       const pid = ctx.person.person_id;
-      const pending = getPendingTasksForToday(ctx.tasks, pid, ctx.today);
+      const pending = getPendingTasksForToday(ctx.tasks, ctx.person, ctx.today);
       const autoPending = getPendingAutoForToday(ctx.designated, pid, ctx.logicalToday);
       const combined = buildCombinedList(pending, autoPending, ctx.autoTask);
       const forecast = await computeWeekForecast(ctx.designated, ctx.people, ctx.autoTask, ctx.logicalToday).catch(() => null);
@@ -71,7 +71,7 @@ const registry: Record<string, { declaration: FunctionDeclaration; run: Executor
       const pendentes_por_pessoa = ctx.people
         .filter((p) => p.ativo)
         .map((p) => {
-          const pending = getPendingTasksForToday(ctx.tasks, p.person_id, ctx.today);
+          const pending = getPendingTasksForToday(ctx.tasks, p, ctx.today);
           const autoPending = getPendingAutoForToday(ctx.designated, p.person_id, ctx.logicalToday);
           const combined = buildCombinedList(pending, autoPending, ctx.autoTask);
           return { nome: p.nome, tarefas: combined.map((t) => t.descricao) };
@@ -103,7 +103,7 @@ const registry: Record<string, { declaration: FunctionDeclaration; run: Executor
     },
     run: (ctx, args) => {
       const tarefa = String(args.tarefa ?? '');
-      const pendingTasks = getPendingTasksForToday(ctx.tasks, ctx.person.person_id, ctx.today);
+      const pendingTasks = getPendingTasksForToday(ctx.tasks, ctx.person, ctx.today);
       const pendingAuto = getPendingAutoForToday(ctx.designated, ctx.person.person_id, ctx.logicalToday);
       const combined = buildCombinedList(pendingTasks, pendingAuto, ctx.autoTask);
       const intent: Intent = tarefa ? { type: 'done', query: tarefa } : { type: 'done' };
