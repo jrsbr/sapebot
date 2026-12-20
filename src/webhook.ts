@@ -1235,14 +1235,14 @@ function handleFeriasOn(
   person: Person
 ): string {
   if (person.ferias) return `Você já está de férias. Para sair de férias digite "voltar ferias".`;
-  return 'Para confirmar a entrada de férias, digite "confirmar". Essa ação tem consequências diretas na distribuição das tarefas automáticas e não deve ser confirmada se não for intencional. Caso não deseje entrar de férias, digite "cancelar".';
+  return 'Para confirmar a entrada de férias, digite "confirmar" em até 1 minuto. Essa ação tem consequências diretas na distribuição das tarefas automáticas e não deve ser confirmada se não for intencional. Caso não deseje entrar de férias, digite "cancelar".';
 }
 
 function handleFeriasOff(
   person: Person
 ): string {
   if (!person.ferias) return `Você não está de férias. Para entrar de férias digite "ferias".`;
-  return 'Para confirmar o término de suas férias, digite "confirmar". Ao confirmar você voltará a receber tarefas automáticamente. Caso não deseje voltar de férias, "cancelar".';
+  return 'Para confirmar o término de suas férias, digite "confirmar" em até 1 minuto. Ao confirmar você voltará a receber tarefas automaticamente. Caso não deseje voltar de férias, digite "cancelar".';
 }
 
 async function handleFeriasOnConfirm(
