@@ -46,7 +46,7 @@ const registry: Record<string, { declaration: FunctionDeclaration; run: Executor
       const autoPending = getPendingAutoForToday(ctx.designated, pid, ctx.logicalToday);
       const combined = buildCombinedList(pending, autoPending, ctx.autoTask);
       const forecast = await computeWeekForecast(ctx.designated, ctx.people, ctx.autoTask, ctx.logicalToday).catch(() => null);
-      const calendar = buildWeekCalendar(ctx.tasks, ctx.designated, ctx.autoTask, forecast, pid, ctx.today, ctx.logicalToday);
+      const calendar = buildWeekCalendar(ctx.tasks, ctx.designated, ctx.autoTask, forecast, ctx.person, ctx.today, ctx.logicalToday);
       return {
         hoje: combined.map((t) => t.descricao),
         dia_da_semana_hoje: weekdayName(ctx.today),

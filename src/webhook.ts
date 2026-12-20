@@ -407,7 +407,7 @@ async function handleOneMessage(
         logger.error('Falha ao prever a semana.', { error: (err as Error).message });
         return null;
       });
-      reply = formatWeekText(person.nome, combined, buildWeekCalendar(tasks, designated, autoTask, forecast, person.person_id, today, logicalToday));
+      reply = formatWeekText(person.nome, combined, buildWeekCalendar(tasks, designated, autoTask, forecast, person, today, logicalToday));
       break;
     }
 
