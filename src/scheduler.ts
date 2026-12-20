@@ -112,7 +112,8 @@ export async function runDailyReminders(slot = 'manha'): Promise<void> {
 
   // 1) Virada de recorrentes (daily/weekly) para hoje, no fuso padrão.
   const todayDefault = localDate(env.DEFAULT_TIMEZONE);
-  const rolled = rolloverRecurringTasks(tasks, todayDefault);
+  const onVacation = new Set(people.filter((p) => p.ferias).map((p) => p.person_id));
+  const rolled = rolloverRecurringTasks(tasks, todayDefault, onVacation);
   if (rolled.length > 0) {
     try {
       await saveTasks(rolled);
@@ -156,7 +157,7 @@ export async function runDailyReminders(slot = 'manha'): Promise<void> {
     if (!person.ativo || !person.opt_in) continue;
     const tz = person.timezone || env.DEFAULT_TIMEZONE;
     const today = localDate(tz);
-    const pending = getPendingTasksForToday(tasks, person.person_id, today);
+    const pending = getPendingTasksForToday(tasks, person, today);
     const autoPending = getPendingAutoForToday(designated, person.person_id, logicalToday);
     const combined = buildCombinedList(pending, autoPending, autoTasks);
     const hasLetters = slot === 'manha' && unreadDelivered(letters, person.person_id, runNow, clock).length > 0;

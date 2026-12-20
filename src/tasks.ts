@@ -31,20 +31,25 @@ function isDue(task: Task, today: string): boolean {
   return task.data <= today;
 }
 
-export function getPendingTasksForToday(tasks: Task[], personId: string, today: string): Task[] {
+export function isPausedByVacation(task: Task, person: Person): boolean {
+  return person.ferias && task.periodicidade !== 'once';
+}
+
+export function getPendingTasksForToday(tasks: Task[], person: Person, today: string): Task[] {
   return tasks
     .filter(
       (t) =>
-        t.person_id === personId &&
+        t.person_id === person.person_id &&
         t.status === 'pending' &&
         t.cobrar === true &&
         !isPausedBySkip(t, today) &&
+        !isPausedByVacation(t, person) &&
         isDue(t, today),
     )
     .sort((a, b) => a.task_id.localeCompare(b.task_id));
 }
 
-export function rolloverRecurringTasks(tasks: Task[], today: string): Task[] {
+export function rolloverRecurringTasks(tasks: Task[], today: string, onVacation: ReadonlySet<string>): Task[] {
   const changed: Task[] = [];
   for (const t of tasks) {
     if (t.status === 'cancelled') continue;
@@ -60,7 +65,7 @@ export function rolloverRecurringTasks(tasks: Task[], today: string): Task[] {
     }
     if (!due) continue;
 
-    t.pendente_desde = t.status === 'pending' ? (t.pendente_desde || t.data) : '';
+    t.pendente_desde = t.status === 'pending' && !onVacation.has(t.person_id) ? (t.pendente_desde || t.data) : '';
     t.data = today;
     t.status = 'pending';
     t.cobrar = true;

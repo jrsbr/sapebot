@@ -16,7 +16,7 @@ import { parseMessage, normalizeText } from './parser';
 import {
   findPersonByPhone, getPendingTasksForToday,
   markDone, markSkippedForToday, dedupeByRow,
-  brPhoneKey, findPersonByIdOrName, linkedPendingTasks, staleRecurringTasks
+  brPhoneKey, findPersonByIdOrName, linkedPendingTasks, staleRecurringTasks, isPausedByVacation
 } from './tasks';
 import { formatStatusText, formatHelpText, formatTaskListMultiline, buildOutboundRow, buildInboundRow, formatAdminReport, formatAdminScore, formatAnalyticsHouse, formatAnalyticsPerson, formatAdminList, formatAdminAdded, formatAdminRemovedTask, formatAdminRemovedGroup, formatWeekText, adminErrorMessage,
   formatLetterSent, formatLetterUsage, formatLetterConfirm, formatLetterAmbiguous, formatLetterNotFound, formatLetterTooLong, formatLettersReply,
@@ -44,9 +44,10 @@ import { parseXCommand, activeXs, oldestActive, countByPerson, reachedThreshold 
 import {
   formatXParseError, formatXAdminOnly, formatXTargetNotFound, formatXTargetAmbiguous, formatXSaveFailed, formatXList, formatXTable,
   formatXAdded, formatXReceived, formatXThreshold, formatXRemovedAdmin, formatXRemoveNone, formatXForgivenSelf, formatXForgivenNone, formatXForgivenNotice,
+  formatPendingExpired,
 } from './messaging';
 import type { XEntry } from './types';
-import { clearPending, getPending, setPending } from './pending';
+import { clearPending, getExpiredPending, getPending, setPending } from './pending';
 import { withoutSapeAwards } from './sapeawards';
 
 export const webhookRouter = Router();
@@ -227,7 +228,7 @@ async function handleOneMessage(
 
   const tz = person.timezone || env.DEFAULT_TIMEZONE;
   const today = localDate(tz);
-  const pending = getPendingTasksForToday(tasks, person.person_id, today);
+  const pending = getPendingTasksForToday(tasks, person, today);
   const autoPending = getPendingAutoForToday(designated, person.person_id, logicalToday);
   const combined = buildCombinedList(pending, autoPending, autoTask);
 
@@ -320,6 +321,12 @@ async function handleOneMessage(
           reply = out;
           break;
         }
+        const expired = getExpiredPending(person.whatsapp_e164);
+        if (expired) {
+          clearPending(person.whatsapp_e164);
+          reply = formatPendingExpired(expired);
+          break;
+        }
         ({ llmResponded, reply } = await callLlm(text, ctx));
         break;
       }
@@ -400,7 +407,7 @@ async function handleOneMessage(
         logger.error('Falha ao prever a semana.', { error: (err as Error).message });
         return null;
       });
-      reply = formatWeekText(person.nome, combined, buildWeekCalendar(tasks, designated, autoTask, forecast, person.person_id, today, logicalToday));
+      reply = formatWeekText(person.nome, combined, buildWeekCalendar(tasks, designated, autoTask, forecast, person, today, logicalToday));
       break;
     }
 
@@ -1151,7 +1158,7 @@ function handleDone(
           markDone(linked, stamp);
           changed.push(linked);
           const owner = people.find((p) => p.person_id === linked.person_id);
-          if (owner) notices.push({ person: owner, descricao: linked.descricao, doneBy: person.nome });
+          if (owner && !isPausedByVacation(linked, owner)) notices.push({ person: owner, descricao: linked.descricao, doneBy: person.nome });
         }
       }
     } else {
@@ -1163,7 +1170,7 @@ function handleDone(
       }
     }
   relatedKey = r.targets.map((g) => g.task_id).join(',');
-  const remaining = getPendingTasksForToday(tasks, person.person_id, today);
+  const remaining = getPendingTasksForToday(tasks, person, today);
   const autoRemaining = getPendingAutoForToday(designated, person.person_id, logicalToday);
   const combined = buildCombinedList(remaining, autoRemaining, autoTasks);
   return { reply: buildDoneReply(r, combined), relatedKey, notices };
@@ -1209,7 +1216,7 @@ function handleSkip(
   }
   relatedKey = normais.map((g) => g.task_id).join(',');
 
-  const remaining = getPendingTasksForToday(tasks, person.person_id, today);
+  const remaining = getPendingTasksForToday(tasks, person, today);
   const autoRemaining = getPendingAutoForToday(designated, person.person_id, logicalToday);
   const combined = buildCombinedList(remaining, autoRemaining, autoTasks);
 
@@ -1228,14 +1235,14 @@ function handleFeriasOn(
   person: Person
 ): string {
   if (person.ferias) return `Você já está de férias. Para sair de férias digite "voltar ferias".`;
-  return 'Para confirmar a entrada de férias, digite "confirmar". Essa ação tem consequências diretas na distribuição de tarefas da semana e não deve ser confirmada se não for intencional. Caso não deseje entrar de férias, digite "cancelar".';
+  return 'Para confirmar a entrada de férias, digite "confirmar" em até 1 minuto. Essa ação tem consequências diretas na distribuição das tarefas automáticas e não deve ser confirmada se não for intencional. Caso não deseje entrar de férias, digite "cancelar".';
 }
 
 function handleFeriasOff(
   person: Person
 ): string {
   if (!person.ferias) return `Você não está de férias. Para entrar de férias digite "ferias".`;
-  return 'Para confirmar o término de suas férias, digite "confirmar". Ao confirmar você voltará a receber tarefas automáticamente. Caso não deseje voltar de férias, "cancelar".';
+  return 'Para confirmar o término de suas férias, digite "confirmar" em até 1 minuto. Ao confirmar você voltará a receber tarefas automaticamente. Caso não deseje voltar de férias, digite "cancelar".';
 }
 
 async function handleFeriasOnConfirm(
@@ -1256,9 +1263,9 @@ async function handleFeriasOnConfirm(
       await runDayGeneration();
     } catch (err) {
       logger.error(`Ocorreu um erro ao ${person.person_id} tentar entrar de férias.`, {error : (err as Error).message});
-      return 'Ocorreu um erro ao tentar entrar de férias. Digite "confirmar ferias" novamente. Caso um erro ocorra novamente, fale com o Pituxo para ajuda.';
+      return 'Ocorreu um erro ao tentar entrar de férias. Digite "ferias" e depois "confirmar" novamente. Caso um erro ocorra novamente, fale com o Pituxo para ajuda.';
     }
-  return 'Você está oficialmente de férias! Vai aproveitar a vida e não esqueça de voltar de férias quando voltar à Sapecasa. Lembre-se que suas tarefas recorrentes pessoais continuam a ser cobradas. Caso você tenha feito isso por engano, por favor digite "confirmar voltar ferias" e contate o Pituxo.';
+  return 'Você está oficialmente de férias! Vai aproveitar a vida e não esqueça de voltar de férias quando voltar à Sapecasa. Suas tarefas diárias e semanais ficam pausadas; só as tarefas únicas continuam sendo cobradas. Caso você tenha feito isso por engano, por favor digite "voltar ferias", depois "confirmar", e contate o Pituxo.';
 }
 
 async function handleFeriasOffConfirm(
@@ -1270,9 +1277,9 @@ async function handleFeriasOffConfirm(
     await savePerson(person);
   } catch (err) {
       logger.error(`Ocorreu um erro ao ${person.person_id} tentar voltar de férias.`, {error : (err as Error).message});
-      return 'Ocorreu um erro ao tentar voltar de férias. Digite "confirmar voltar ferias" novamente. Caso um erro ocorra novamente, fale com o Pituxo para ajuda.';
+      return 'Ocorreu um erro ao tentar voltar de férias. Digite "voltar ferias" e depois "confirmar" novamente. Caso um erro ocorra novamente, fale com o Pituxo para ajuda.';
     }
-  return 'Boas vindas de volta! A Sapecasa sentiu sua falta. Caso você tenha feito isso por engano, por favor digite "confirmar ferias" e volte para suas férias em paz.';
+  return 'Boas vindas de volta! A Sapecasa sentiu sua falta. Suas tarefas diárias e semanais voltam a ser cobradas. Caso você tenha feito isso por engano, por favor digite "ferias", depois "confirmar", e volte para suas férias em paz.';
 }
 
 function handleAdminReport(

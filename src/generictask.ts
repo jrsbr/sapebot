@@ -1,5 +1,6 @@
-import type { GenericTask, Task, AutoTask, Designated, Intent, ResolveResult } from "./types";
+import type { GenericTask, Task, AutoTask, Designated, Intent, ResolveResult, Person } from "./types";
 import { normalizeText } from "./parser";
+import { isPausedByVacation } from "./tasks";
 import { addDays } from "./time";
 import type { ForecastEntry } from "./forecast";
 
@@ -143,12 +144,13 @@ export function buildWeekCalendar(
   designated: Designated[],
   autoTasks: AutoTask[],
   forecast: ForecastEntry[] | null,
-  person_id: string,
+  person: Person,
   today: string,
   logicalToday: string,
 ): { data: string; itens: CalendarItem[] }[] {
+  const person_id = person.person_id;
   const personTasks = tasks.filter(
-    (t) => t.person_id === person_id && t.status !== 'cancelled',
+    (t) => t.person_id === person_id && t.status !== 'cancelled' && !isPausedByVacation(t, person),
   );
   const personAutos: { data: string; task_id: string; prob?: number }[] = forecast
     ? forecast.filter((f) => f.person_id === person_id && f.data >= logicalToday)
